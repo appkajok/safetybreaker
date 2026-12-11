@@ -25,16 +25,14 @@ let kksData = {};
 
 let gpsCoords = null;
 let gpsCoordsMT = null;
+let isRegisterMode = false;
 
-// ==========================================
-// 1. INIT
-// ==========================================
 // ==========================================
 // 1. INIT
 // ==========================================
 document.addEventListener("DOMContentLoaded", function () {
   const urlParams = new URLSearchParams(window.location.search);
-  const mode = urlParams.get('mode');
+  const mode = (urlParams.get('mode') || "").toLowerCase();
   const tab = parseInt(urlParams.get('tab')) || 2;
   const kks = urlParams.get('kks') || "MMP-T14BBA01GH001";
   
@@ -42,12 +40,13 @@ document.addEventListener("DOMContentLoaded", function () {
   setInterval(updateClock, 1000);
   loadEmailList();
 
-  // ⭐ โหมดพิเศษสำหรับสแกน QR หน้าประตู (แสดงเฉพาะหน้า Email อย่างเดียว)
+  // ⭐ โหมดพิเศษสำหรับสแกน QR หน้าประตู (?mode=register)
   if (mode === 'register') {
+    isRegisterMode = true;
     const mainNav = document.getElementById("mainNav");
-    if (mainNav) mainNav.classList.add("hidden"); // ซ่อนแถบเมนูแท็บอื่นๆ ทั้งหมด
-    switchTab(4); // เปิดเฉพาะหน้า Email
-    return; // หยุดทำงานส่วนของ Operator/Maintenance (ไม่ต้องดึง KKS หรือเปิด GPS)
+    if (mainNav) mainNav.style.display = "none";
+    switchTab(4);
+    return;
   }
 
   // โหมดทำงานปกติ (สแกนจากตู้ Breaker)
@@ -625,7 +624,6 @@ function validateChecklistForm() {
     allRequiredChecked = required.every(id => document.getElementById(id).checked);
     requiredCount = 3;
   } else {
-    // ⭐ MV: บังคับ 8 ข้อ (รวมข้อ 7)
     const required = [
       "chk_ptw", "chk_ppe", "chk_led", "chk_selector",
       "chk_release", "chk_rackout", "chk_ground", "chk_loto"
@@ -659,12 +657,10 @@ function validateMaintenanceForm() {
   let requiredCount = 0;
 
   if (kksType === "LV") {
-    // ⭐ LV: บังคับ 3 ข้อ
     const required = MT_LV_CHECKBOX_LIST;
     allChecked = required.every(id => document.getElementById(id).checked);
     requiredCount = 3;
   } else {
-    // ⭐ MV: บังคับ 8 ข้อ
     const required = MT_CHECKBOX_LIST;
     allChecked = required.every(id => document.getElementById(id).checked);
     requiredCount = 8;
@@ -856,7 +852,12 @@ function checkEmailState() {
         text.innerText = `📧 ${email} อยู่ในระบบแล้ว`;
         sub.innerText = "Email นี้รับการแจ้งเตือนอยู่แล้ว";
         btnAdd.classList.add("hidden");
-        btnDelete.classList.remove("hidden");
+        // ซ่อนปุ่มลบ Email หากเปิดจาก QR หน้าประตู (?mode=register)
+        if (isRegisterMode) {
+          btnDelete.classList.add("hidden");
+        } else {
+          btnDelete.classList.remove("hidden");
+        }
       } else {
         box.className = "p-3 sm:p-4 rounded-xl border border-blue-200 bg-blue-50 space-y-3";
         icon.textContent = "📧";
@@ -944,16 +945,11 @@ function showToast(message, type = 'info') {
 }
 
 // ==========================================
-// 17. INIT
+// 17. INIT CLEANUP
 // ==========================================
-updateProgress();
-updateProgressMT();
-validateChecklistForm();
-validateMaintenanceForm();
-
 window.addEventListener('beforeunload', function() {
   if (mediaStream) mediaStream.getTracks().forEach(track => track.stop());
   if (mediaStreamMT) mediaStreamMT.getTracks().forEach(track => track.stop());
 });
 
-console.log('🔌 Breaker Safety Inspection v3.3 (MT LV + Force Ground)');
+console.log('🔌 Breaker Safety Inspection v3.4 (Register Mode Ready)');
