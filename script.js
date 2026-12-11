@@ -29,18 +29,32 @@ let gpsCoordsMT = null;
 // ==========================================
 // 1. INIT
 // ==========================================
+// ==========================================
+// 1. INIT
+// ==========================================
 document.addEventListener("DOMContentLoaded", function () {
   const urlParams = new URLSearchParams(window.location.search);
+  const mode = urlParams.get('mode');
   const tab = parseInt(urlParams.get('tab')) || 2;
   const kks = urlParams.get('kks') || "MMP-T14BBA01GH001";
   
+  updateClock();
+  setInterval(updateClock, 1000);
+  loadEmailList();
+
+  // ⭐ โหมดพิเศษสำหรับสแกน QR หน้าประตู (แสดงเฉพาะหน้า Email อย่างเดียว)
+  if (mode === 'register') {
+    const mainNav = document.getElementById("mainNav");
+    if (mainNav) mainNav.classList.add("hidden"); // ซ่อนแถบเมนูแท็บอื่นๆ ทั้งหมด
+    switchTab(4); // เปิดเฉพาะหน้า Email
+    return; // หยุดทำงานส่วนของ Operator/Maintenance (ไม่ต้องดึง KKS หรือเปิด GPS)
+  }
+
+  // โหมดทำงานปกติ (สแกนจากตู้ Breaker)
   document.getElementById("kksCode").value = kks;
   document.getElementById("kksCodeMT").value = kks;
 
   fetchKksData(kks);
-  loadEmailList();
-  updateClock();
-  setInterval(updateClock, 1000);
   requestGPS();
   requestGPSMT();
   switchTab(tab);
