@@ -1,1158 +1,1945 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Breaker Safety Inspection</title>
-  
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-  
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
-    body {
-      background: #f0f4f8;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      min-height: 100vh;
-      min-height: 100dvh;
-      overflow-x: hidden;
-      padding-bottom: env(safe-area-inset-bottom);
-      display: flex;
-      flex-direction: column;
-    }
-    
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
-    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 8px; }
-    
-    .tab-btn {
-      position: relative;
-      transition: all 0.3s ease;
-      border-bottom: 3px solid transparent;
-      padding: 10px 6px;
-      font-weight: 500;
-      font-size: 0.72rem;
-      color: #64748b;
-      cursor: pointer;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-      flex: 1;
-      text-align: center;
-      white-space: nowrap;
-      background: transparent;
-      border-top: none;
-      border-left: none;
-      border-right: none;
-    }
-    @media (min-width: 640px) {
-      .tab-btn { font-size: 0.85rem; padding: 12px 8px; }
-    }
-    .tab-btn:hover { color: #1e40af; background: #f8fafc; }
-    .tab-btn.active {
-      color: #1e40af;
-      border-bottom-color: #2563eb;
-      font-weight: 600;
-    }
-    .tab-btn i { margin-right: 4px; font-size: 0.85em; }
-    
-    .guide-btn {
-      flex: 1;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.8rem;
-      transition: all 0.2s ease;
-      border: 2px solid #e2e8f0;
-      background: white;
-      color: #64748b;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-    }
-    @media (min-width: 640px) {
-      .guide-btn { font-size: 0.9rem; padding: 12px 20px; }
-    }
-    .guide-btn:hover { border-color: #93c5fd; background: #f8fafc; }
-    .guide-btn.active {
-      border-color: #2563eb;
-      background: #eff6ff;
-      color: #1d4ed8;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
-    }
-    .guide-btn i { font-size: 0.9em; }
-    .guide-btn.lv-active {
-      border-color: #d97706;
-      background: #fffbeb;
-      color: #b45309;
-      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.15);
-    }
-    
-    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
-    @media (hover: hover) {
-      .card-hover:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 30px rgba(0,0,0,0.08);
-      }
-    }
-    
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 16px;
-      right: 16px;
-      padding: 14px 20px;
-      border-radius: 12px;
-      color: white;
-      font-weight: 500;
-      font-size: 14px;
-      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-      transform: translateY(120px);
-      opacity: 0;
-      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-      z-index: 999;
-      max-width: 420px;
-      margin: 0 auto;
-    }
-    @media (min-width: 640px) {
-      .toast { left: auto; right: 24px; bottom: 24px; padding: 16px 24px; font-size: 15px; }
-    }
-    .toast.show { transform: translateY(0); opacity: 1; }
-    .toast.success { background: #22c55e; }
-    .toast.error { background: #ef4444; }
-    .toast.warning { background: #f59e0b; }
-    .toast.info { background: #3b82f6; }
-    
-    .checklist-item {
-      transition: all 0.2s ease;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 10px 12px;
-      background: white;
-      margin-bottom: 8px;
-    }
-    @media (min-width: 640px) {
-      .checklist-item { padding: 10px 14px; }
-    }
-    .checklist-item:active:not(.disabled) { transform: scale(0.99); }
-    .checklist-item.disabled { opacity: 0.5; cursor: not-allowed; background: #f1f5f9; }
-    .checklist-item .step-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 24px;
-      height: 24px;
-      background: #e2e8f0;
-      color: #475569;
-      border-radius: 50%;
-      font-size: 11px;
-      font-weight: 700;
-      margin-right: 8px;
-      flex-shrink: 0;
-    }
-    @media (min-width: 640px) {
-      .checklist-item .step-badge {
-        min-width: 26px;
-        height: 26px;
-        font-size: 12px;
-        margin-right: 10px;
-      }
-    }
-    .checklist-item.done .step-badge { background: #22c55e; color: white; }
-    .checklist-item.done { border-color: #86efac; background: #f0fdf4; }
-    .checklist-item input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: #2563eb;
-      cursor: pointer;
-      flex-shrink: 0;
-      margin-top: 1px;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .checklist-item.done input[type="checkbox"] { accent-color: #22c55e; }
-    .checklist-item .label-text { font-size: 0.8rem; line-height: 1.4; flex: 1; }
-    @media (min-width: 640px) {
-      .checklist-item .label-text { font-size: 0.875rem; }
-    }
-    
-    .progress-bar { height: 4px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
-    .progress-bar .fill {
-      height: 100%;
-      background: linear-gradient(90deg, #3b82f6, #22c55e);
-      border-radius: 4px;
-      transition: width 0.4s ease;
-      width: 0%;
-    }
-    .progress-bar .fill.maintenance {
-      background: linear-gradient(90deg, #f59e0b, #fbbf24);
-    }
-    
-    .camera-frame {
-      position: relative;
-      width: 100%;
-      height: 200px;
-      background: #0f172a;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 2px solid #334155;
-    }
-    @media (min-width: 640px) { .camera-frame { height: 240px; } }
-    @media (min-width: 1024px) { .camera-frame { height: 280px; } }
-    .camera-frame video,
-    .camera-frame img { width: 100%; height: 100%; object-fit: cover; }
-    .camera-frame .placeholder {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100%;
-      color: #94a3b8;
-      padding: 16px;
-      text-align: center;
-    }
-    .camera-frame .placeholder i { font-size: 36px; margin-bottom: 8px; opacity: 0.5; }
-    @media (min-width: 640px) {
-      .camera-frame .placeholder i { font-size: 48px; margin-bottom: 12px; }
-    }
-    .camera-guide {
-      position: absolute;
-      inset: 0;
-      border: 3px dashed rgba(59, 130, 246, 0.6);
-      margin: 10px;
-      border-radius: 8px;
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    @media (min-width: 640px) { .camera-guide { margin: 12px; } }
-    .camera-guide span {
-      background: rgba(0,0,0,0.75);
-      color: white;
-      padding: 3px 14px;
-      border-radius: 20px;
-      font-size: 11px;
-      font-weight: 500;
-      backdrop-filter: blur(4px);
-      letter-spacing: 0.3px;
-    }
-    @media (min-width: 640px) {
-      .camera-guide span { padding: 4px 16px; font-size: 12px; }
-    }
-    
-    .btn-primary {
-      background: #2563eb;
-      color: white;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      width: 100%;
-    }
-    @media (min-width: 640px) {
-      .btn-primary { padding: 10px 20px; font-size: 0.9rem; width: auto; }
-    }
-    .btn-primary:active { transform: scale(0.97); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-    
-    .btn-secondary {
-      background: #f1f5f9;
-      color: #475569;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
-      border: 1px solid #e2e8f0;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      width: 100%;
-    }
-    @media (min-width: 640px) {
-      .btn-secondary { padding: 10px 20px; font-size: 0.9rem; width: auto; }
-    }
-    .btn-secondary:active { transform: scale(0.97); }
-    
-    .btn-success {
-      background: #22c55e;
-      color: white;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    .btn-success:active { transform: scale(0.97); }
-    
-    .btn-warning {
-      background: #f59e0b;
-      color: white;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      width: 100%;
-    }
-    @media (min-width: 640px) {
-      .btn-warning { padding: 10px 20px; font-size: 0.9rem; width: auto; }
-    }
-    .btn-warning:active { transform: scale(0.97); }
-    .btn-warning:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-    
-    .btn-danger {
-      background: #ef4444;
-      color: white;
-      padding: 10px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      transition: all 0.2s ease;
-      border: none;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    .btn-danger:active { transform: scale(0.97); }
-    
-    input:focus,
-    select:focus,
-    textarea:focus {
-      outline: none;
-      border-color: #3b82f6;
-    }
-    textarea { resize: vertical; min-height: 60px; }
-    
-    .container-main {
-      max-width: 100%;
-      padding: 12px 12px 20px;
-      margin: 0 auto;
-      flex: 1;
-      width: 100%;
-    }
-    @media (min-width: 640px) {
-      .container-main { max-width: 640px; padding: 16px 16px 30px; }
-    }
-    @media (min-width: 1024px) {
-      .container-main { max-width: 1024px; padding: 20px 24px 40px; }
-    }
-    
-    .type-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 10px;
-      border-radius: 999px;
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .type-badge.mv { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
-    .type-badge.lv { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
-    
-    .role-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-size: 0.65rem;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-    }
-    .role-badge.operator { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
-    .role-badge.maintenance { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
-    
-    .gps-box {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: #f0fdf4;
-      border: 1px solid #86efac;
-      font-size: 0.75rem;
-    }
-    .gps-box.error { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
-    .gps-box.loading { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
-    
-    .footer-gradient {
-      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 50%, #f0fdf4 100%);
-    }
-    
-    @keyframes footer-fade-in {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .footer-animate {
-      animation: footer-fade-in 0.6s ease-out;
-    }
-    
-    .maintenance-header {
-      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-      border: 1px solid #fcd34d;
-    }
-    .maintenance-header h3 { color: #92400e; }
-    .maintenance-header i { color: #d97706; }
-    
-    .tab-nav-scroll {
-      overflow-x: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    .tab-nav-scroll::-webkit-scrollbar { display: none; }
-    
-    .maintenance-item .step-badge { background: #fef3c7; color: #b45309; }
-    .maintenance-item.done { border-color: #fcd34d; background: #fffbeb; }
-    .maintenance-item.done .step-badge { background: #f59e0b; color: white; }
-    .maintenance-item.done input[type="checkbox"] { accent-color: #f59e0b; }
-  </style>
+<meta charset="utf-8">
+<title>PM Motor 1E</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#edf7f6;
+  --card:#ffffff;
+  --ink:#0f292e;
+  --mute:#526e75;
+  --line:#cfe4e6;
+  --acc:#0d9488;
+  --acc2:#0284c7;
+  --acc-soft:#e3f5f4;
+  --warn:#d97706;
+  --bad:#dc2626;
+  --ok:#059669;
+  --shadow:0 4px 16px -4px rgba(13,148,136,.12), 0 1px 3px rgba(15,41,46,.05);
+  --shadow-lg:0 12px 32px -8px rgba(2,132,199,.18);
+  --radius:14px;
+  --radius-sm:10px;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:#0b171b;
+    --card:#12242b;
+    --ink:#e6f4f5;
+    --mute:#8fb0b8;
+    --line:#1f3b44;
+    --acc:#2dd4bf;
+    --acc2:#38bdf8;
+    --acc-soft:#15363b;
+    --warn:#f59e0b;
+    --bad:#f87171;
+    --ok:#34d399;
+    --shadow:0 6px 20px -6px rgba(0,0,0,.45);
+    --shadow-lg:0 14px 36px -8px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme=dark]{
+  --bg:#0b171b;
+  --card:#12242b;
+  --ink:#e6f4f5;
+  --mute:#8fb0b8;
+  --line:#1f3b44;
+  --acc:#2dd4bf;
+  --acc2:#38bdf8;
+  --acc-soft:#15363b;
+  --warn:#f59e0b;
+  --bad:#f87171;
+  --ok:#34d399;
+  --shadow:0 6px 20px -6px rgba(0,0,0,.45);
+  --shadow-lg:0 14px 36px -8px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100vh}
+body{
+  background:linear-gradient(135deg,#eaf7f4 0%,#e9f3fc 100%);
+  background-attachment:fixed;
+  color:var(--ink);
+  font:15px/1.55 'IBM Plex Sans Thai',system-ui,-apple-system,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]) body{background:linear-gradient(135deg,#091718 0%,#0b1624 100%);background-attachment:fixed}
+}
+:root[data-theme=dark] body{background:linear-gradient(135deg,#091718 0%,#0b1624 100%);background-attachment:fixed}
+:root[data-theme=light] body{background:linear-gradient(135deg,#eaf7f4 0%,#e9f3fc 100%);background-attachment:fixed}
+nav{
+  display:flex;align-items:center;gap:6px;padding:12px 20px;
+  background:color-mix(in srgb,var(--card) 92%,transparent);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:20;box-shadow:var(--shadow);
+}
+nav b{
+  margin-right:auto;font-size:18px;font-weight:700;white-space:nowrap;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+nav a{
+  padding:8px 14px;border-radius:999px;color:var(--mute);text-decoration:none;
+  cursor:pointer;font-weight:500;font-size:14px;white-space:nowrap;transition:all .16s ease;
+}
+nav a:hover{background:var(--acc-soft);color:var(--acc)}
+nav a.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 4px 12px rgba(13,148,136,.25)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:42px;padding:8px 16px;border-radius:var(--radius-sm);
+  color:var(--ink);text-decoration:none;cursor:pointer;border:1px solid var(--line);
+  background:var(--card);font:inherit;font-weight:500;white-space:nowrap;transition:all .16s ease;
+}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.btn.p{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:none;box-shadow:0 4px 12px rgba(2,132,199,.22)}
+.btn.p:hover{filter:brightness(1.06);color:#fff}
+main,#qb{max-width:1240px;margin:0 auto;padding:18px}
+#qb{padding-bottom:0}
+h2{font-size:19px;font-weight:600;margin:22px 0 10px}
+h3{font-size:15px;font-weight:600;margin:0 0 10px;color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);border-top:4px solid var(--acc)}
+.kpi div:nth-child(2){border-top-color:var(--acc2)}
+.kpi div:nth-child(3){border-top-color:var(--warn)}
+.kpi div:nth-child(4){border-top-color:var(--bad)}
+.kpi b{display:block;font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--mute);font-size:13px}
+.w{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:last-child td{border-bottom:none}
+th{color:var(--mute);font-weight:600;font-size:13px;background:var(--acc-soft)}
+tr[data-go]{cursor:pointer}
+tr[data-go]:hover{background:var(--acc-soft)}
+.chip{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;background:var(--ok)}
+.chip.l1{background:var(--warn)}.chip.l2{background:var(--bad)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--mute);font-weight:500}
+input,select,textarea{
+  width:100%;min-height:42px;margin-top:4px;padding:9px 12px;
+  border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--bg);color:var(--ink);font:inherit;
+}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc2);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc2) 20%,transparent);background:var(--card)}
+input[type=checkbox]{width:18px;height:18px;min-height:auto;margin:0;accent-color:var(--acc);cursor:pointer}
+.ck{display:flex;gap:8px;align-items:center;color:var(--ink);cursor:pointer;padding:6px 0;font-weight:400}
+.bar{height:10px;border-radius:999px;background:var(--acc-soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.row>*{flex:1;min-width:150px}
+.msg{padding:12px 16px;border-radius:var(--radius-sm);border-left:4px solid var(--warn);background:var(--card);margin-bottom:12px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+svg text{fill:var(--mute);font-size:9px}
+.mute{color:var(--mute)}
+a{color:var(--acc2)}
+.ov{position:fixed;inset:0;background:rgba(11,23,27,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.dl{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:500px;width:100%;max-height:90vh;overflow:auto;box-shadow:var(--shadow-lg)}
+.dl h3{font-size:18px;color:var(--ink);margin-bottom:8px}
+.dl label{margin-top:10px}
+.pv{background:#fff;color:#000;font:11px/1.4 'IBM Plex Sans Thai',sans-serif;max-width:820px;margin:0 auto;padding:14px}
+.pv table{width:100%;border-collapse:collapse;margin:3px 0 7px}.pv td,.pv th{border:1px solid #000;padding:2px 4px;white-space:normal;color:#000;text-align:left;font-size:10.5px}
+.pv .sm td,.pv .sm th{font-size:9px;padding:2px}.pv p{white-space:pre-wrap;margin:2px 0 6px;min-height:14px}.pv figure{margin:0}.pv figcaption{font-size:10px}
+.pv .w{overflow-x:auto}.pf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ===== แก้หัวตารางในใบงาน/PDF ให้สว่างอ่านง่าย ===== */
+.pv,
+.pv *{
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+  color-adjust: exact !important;
+}
+.pv table{background:#fff !important}
+.pv th{
+  background:#e3f5f4 !important;
+  color:#0f292e !important;
+  font-weight:600 !important;
+  border:1px solid #000 !important;
+}
+.pv td{
+  background:#fff !important;
+  color:#000 !important;
+  border:1px solid #000 !important;
+}
+.pv tr:nth-child(even) td{background:#fff !important}
+.pv b,.pv strong,.pv p,.pv small,.pv figcaption{color:#000 !important}
+.pv .pf img{background:#fff !important}
+.pv .wo-logo{width:100%;height:auto;display:block;margin:0 0 4px 0}
+
+/* ===== ปรับรูปประกอบใบงาน: 3 ภาพ/แถว ขนาดเท่ากันทุกรูป ===== */
+.pv .pf{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+  margin-top:4px;
+}
+.pv .pf figure{
+  margin:0;
+  page-break-inside:avoid;
+  break-inside:avoid;
+  overflow:hidden;
+}
+.pv .pf img{
+  width:100%;
+  aspect-ratio:4/3;
+  height:auto;
+  object-fit:cover;
+  display:block;
+  border:1px solid #000;
+  background:#fff;
+}
+.pv .pf figcaption{
+  font-size:9px;
+  line-height:1.25;
+  text-align:center;
+  min-height:11px;
+  max-height:22px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.pv > div{
+  page-break-inside:avoid;
+  break-inside:avoid;
+}
+.pv table{
+  page-break-inside:auto;
+  break-inside:auto;
+}
+.pv tr{
+  page-break-inside:avoid;
+  break-inside:avoid;
+}
+.pv b, .pv p, .pv small, .pv figure{
+  page-break-inside:avoid;
+  break-inside:avoid;
+}
+
+/* ปุ่มสลับธีม */
+#themeBtn{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:38px;min-width:38px;padding:0 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  cursor:pointer;font-size:16px;line-height:1;margin-left:4px;
+  transition:all .16s ease;
+}
+#themeBtn:hover{border-color:var(--acc);color:var(--acc)}
+
+/* ===== BI Dashboard ===== */
+.bi-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.bi-tabs button{
+  padding:9px 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--mute);font:inherit;font-weight:500;font-size:13.5px;
+  cursor:pointer;transition:all .16s ease;min-height:38px;
+}
+.bi-tabs button:hover{border-color:var(--acc);color:var(--acc)}
+.bi-tabs button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(13,148,136,.25)}
+.bi-grid{display:grid;gap:14px}
+.bi-grid.two{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.bi-grid.three{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.bi-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.bi-card h3{margin-bottom:10px}
+.bi-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.bi-kpi div{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:14px 16px;box-shadow:var(--shadow);border-left:4px solid var(--acc);
+}
+.bi-kpi div.warn{border-left-color:var(--warn)}
+.bi-kpi div.bad{border-left-color:var(--bad)}
+.bi-kpi div.ok{border-left-color:var(--ok)}
+.bi-kpi div.acc2{border-left-color:var(--acc2)}
+.bi-kpi b{display:block;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.bi-kpi span{color:var(--mute);font-size:12.5px}
+.bi-svg{width:100%;height:auto;display:block}
+.bi-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.bi-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.bi-empty{padding:24px;text-align:center;color:var(--mute);font-size:13.5px}
+.bi-pick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.bi-pick button{
+  padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+  background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;
+  transition:all .14s ease;white-space:nowrap;
+}
+.bi-pick button:hover{border-color:var(--acc);color:var(--acc)}
+.bi-pick button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bi-pick button.dis{opacity:.4;cursor:not-allowed}
+.bi-scroll{max-height:360px;overflow:auto}
+.bi-tbl th{position:sticky;top:0;z-index:1}
+.bi-num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ===== ฟิลด์หัวใบงาน ===== */
+.wo-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+
+/* ===== Tooltip อธิบายตัวย่อในใบงาน ===== */
+.tip{position:relative;display:inline-flex;align-items:center;gap:4px;cursor:help}
+.tip-q{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:15px;height:15px;border-radius:50%;
+  background:var(--acc-soft);color:var(--acc);
+  font-size:10px;font-weight:700;line-height:1;
+  border:1px solid var(--acc);
+  flex-shrink:0;user-select:none;
+}
+.tip:hover .tip-q,.tip:focus .tip-q{background:var(--acc);color:#fff}
+.tip-b{
+  position:absolute;left:0;top:calc(100% + 6px);z-index:60;
+  min-width:200px;max-width:280px;
+  padding:8px 10px;border-radius:8px;
+  background:#0f292e;color:#e6f4f5;
+  font-size:12px;font-weight:400;line-height:1.45;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+  opacity:0;visibility:hidden;transform:translateY(-4px);
+  transition:all .14s ease;pointer-events:none;white-space:normal;text-align:left;
+}
+.tip-b::before{
+  content:'';position:absolute;left:12px;top:-5px;
+  width:10px;height:10px;background:#0f292e;transform:rotate(45deg);
+}
+.tip:hover .tip-b,.tip:focus .tip-b,.tip:active .tip-b{opacity:1;visibility:visible;transform:translateY(0)}
+@media(max-width:640px){
+  .tip-b{left:50%;transform:translate(-50%,-4px);min-width:180px}
+  .tip-b::before{left:50%;margin-left:-5px}
+  .tip:hover .tip-b,.tip:focus .tip-b,.tip:active .tip-b{transform:translate(-50%,0)}
+}
+@media print{ .tip-b{display:none!important} }
+
+/* ===== ตัวเรียงลำดับ + Pagination (ทะเบียนมอเตอร์) ===== */
+th.sortable{cursor:pointer;user-select:none;transition:background .14s ease;position:relative}
+th.sortable:hover{background:color-mix(in srgb,var(--acc) 18%,var(--acc-soft))}
+th.sortable .arr{display:inline-block;margin-left:4px;font-size:10px;color:var(--acc);font-weight:700}
+th.sortable.asc .arr::after{content:'▲'}
+th.sortable.desc .arr::after{content:'▼'}
+th.sortable:not(.asc):not(.desc) .arr::after{content:''}
+.th-ctrl{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.th-ctrl .row{margin:0;flex:1;min-width:auto}
+.th-ctrl .row>*{min-width:auto}
+.th-pager{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.th-pager button{
+  min-width:36px;height:36px;padding:0 10px;border-radius:8px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink);
+  font:inherit;font-size:13px;font-weight:500;cursor:pointer;transition:all .14s ease;
+}
+.th-pager button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
+.th-pager button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-color:transparent}
+.th-pager button:disabled{opacity:.4;cursor:not-allowed}
+.th-pager button.nav{font-size:15px;line-height:1}
+.th-info{font-size:13px;color:var(--mute);text-align:center;margin-top:6px}
+
+/* ===== เอกสารแนบ (Drawing/Manual/Wiring) ===== */
+.mf-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.mf-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);
+  background:var(--bg);
+}
+.mf-item .mf-ico{font-size:20px;flex-shrink:0}
+.mf-item .mf-meta{flex:1;min-width:0}
+.mf-item .mf-name{font-weight:500;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mf-item .mf-type{font-size:11.5px;color:var(--mute)}
+.mf-item .btn{min-height:34px;padding:4px 12px;font-size:12.5px}
+.mf-add{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.mf-add>*{flex:1;min-width:160px}
+.mf-add .btn{flex:0 0 auto;min-width:auto}
+.mf-add input[type=file]{padding:7px 10px}
+/* ===== โหมดผู้ชม ===== */
+.vm-off{opacity:.45;cursor:not-allowed}
+.vm-banner{border-left-color:var(--acc2)}
+#navUser.vm{color:var(--warn);font-weight:600}
+
+@media print{
+  @page{size:A4;margin:9mm}
+  nav,#qb,.noprint,.ov{display:none!important}
+  body{background:#fff;padding:0}
+  main{padding:0;max-width:none}
+  .pv{padding:0;max-width:none}
+  .pb{page-break-after:always}
+  .pv th{background:#e3f5f4!important;color:#0f292e!important}
+  .pv td{background:#fff!important;color:#000!important}
+  .pv table{background:#fff!important}
+}
+@media(max-width:960px){.kpi{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:none;border-top:1px solid var(--line);justify-content:space-around;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px))}
+  nav b{display:none}
+  nav a{flex:1;text-align:center;padding:8px 2px;font-size:11.5px;border-radius:10px}
+  main,#qb{padding:12px}
+  .row>*{min-width:100%}.row .btn{width:100%}.g{grid-template-columns:repeat(2,1fr)}
+  .bi-tabs button{padding:8px 12px;font-size:12.5px}
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
+<nav>
+  <b>PM Motor 1E</b>
+  <a data-go="bi" data-r="bi">BI</a>
+  <a data-go="list" data-r="list">แผน PM</a>
+  <a data-go="reg" data-r="reg">ทะเบียนมอเตอร์</a>
+  <a data-go="new" data-r="new">บันทึก PM</a>
+  <button id="themeBtn" type="button" title="สลับโหมดสว่าง/มืด" aria-label="สลับโหมดสว่าง/มืด">🌙</button>
+  <a id="navUser" data-logout style="margin-left:auto"></a>
+</nav>
+<div id="qb"></div>
+<main id="app"><p class="mute">กำลังโหลดข้อมูล…</p></main>
+<script>
+const API_KEY = 'pm_gas_url';
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcHeDUxF9L2AARiO0q3ZOTUByGQRaGcxJXE51o4ENfG44LDDsAeDoW2c817i5Z6d0Y/exec';
+const getApi = () => DEFAULT_API_URL || localStorage.getItem(API_KEY) || '';
+const setApi = u => localStorage.setItem(API_KEY, u.trim());
 
-  <div id="toastContainer"></div>
+/* ===== ธีม Dark/Light ===== */
+(function initTheme(){
+  const saved = localStorage.getItem('pm_theme');
+  if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+  const btn = document.getElementById('themeBtn');
+  const isDark = () => {
+    const t = document.documentElement.getAttribute('data-theme');
+    if (t === 'dark') return true;
+    if (t === 'light') return false;
+    return window.matchMedia('(prefers-color-scheme:dark)').matches;
+  };
+  const paint = () => { btn.textContent = isDark() ? '☀️' : '🌙'; };
+  btn.addEventListener('click', () => {
+    const next = isDark() ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('pm_theme', next);
+    paint();
+  });
+  paint();
+})();
 
-  <header class="bg-white shadow-sm sticky top-0 z-50 border-b border-slate-200">
-    <div class="max-w-4xl mx-auto px-3 sm:px-4">
-      <div class="py-3 sm:py-4 flex items-center justify-between gap-2">
-        <h1 class="text-base sm:text-xl font-bold text-slate-900 flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-          <span class="bg-blue-600 text-white p-1.5 sm:p-2 rounded-lg flex-shrink-0">
-            <i class="fa-solid fa-bolt text-sm sm:text-base"></i>
-          </span>
-          <span class="truncate">Breaker Safety Inspection</span>
-          <span class="text-xs sm:text-sm font-normal text-slate-400 hidden sm:inline flex-shrink-0">| Digital</span>
-        </h1>
-        <span class="text-[10px] sm:text-xs bg-emerald-50 text-emerald-700 px-2 py-1 sm:px-3 sm:py-1.5 rounded-full font-medium border border-emerald-200 flex-shrink-0">
-          <i class="fa-regular fa-clock mr-1"></i> <span id="liveTime">--:--</span>
-        </span>
-      </div>
-      
-      <nav id="mainNav" class="flex gap-0.5 sm:gap-1 text-xs sm:text-sm tab-nav-scroll">
-        <button onclick="switchTab(1)" id="btnTab1" class="tab-btn">
-          <i class="fa-solid fa-circle-play"></i> <span class="hidden sm:inline">คู่มือ</span><span class="sm:hidden">Guide</span>
-        </button>
-        <button onclick="switchTab(2)" id="btnTab2" class="tab-btn active">
-          <i class="fa-solid fa-clipboard-check"></i> <span class="hidden sm:inline">Operator</span><span class="sm:hidden">OP</span>
-        </button>
-        <button onclick="switchTab(3)" id="btnTab3" class="tab-btn">
-          <i class="fa-solid fa-screwdriver-wrench"></i> <span class="hidden sm:inline">Maintenance</span><span class="sm:hidden">MT</span>
-        </button>
-        <button onclick="switchTab(4)" id="btnTab4" class="tab-btn">
-          <i class="fa-solid fa-envelope-open-text"></i> <span class="hidden sm:inline">Email</span><span class="sm:hidden">Email</span>
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <main class="container-main">
-
-    <!-- TAB 1: คู่มือ -->
-    <section id="tab1" class="hidden space-y-4 sm:space-y-5">
-      
-      <div class="bg-white rounded-2xl shadow-sm p-3 sm:p-4 border border-slate-200">
-        <div class="flex gap-2">
-          <button onclick="switchGuideType('MV')" id="btnGuideMV" class="guide-btn active">
-            <i class="fa-solid fa-bolt"></i> MV (11kV)
-          </button>
-          <button onclick="switchGuideType('LV')" id="btnGuideLV" class="guide-btn">
-            <i class="fa-solid fa-plug"></i> LV (Low Voltage)
-          </button>
-        </div>
-      </div>
-
-      <div id="guideMV" class="space-y-4 sm:space-y-5">
-        <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-200 card-hover">
-          <h2 class="text-base sm:text-lg font-bold text-slate-800 mb-3 sm:mb-4 flex items-center gap-2">
-            <i class="fa-solid fa-video text-blue-600 text-lg sm:text-xl"></i> 
-            ขั้นตอนการ Rack Out 11kV Breaker (MV)
-          </h2>
-          <div class="aspect-video w-full bg-slate-900 rounded-xl overflow-hidden relative">
-            <iframe class="w-full h-full" 
-              src="https://drive.google.com/file/d/1yexZk_aQxPN8peSDPbtsqu2xoyvqOc0j/preview" 
-              title="MV Operation Guide" 
-              frameborder="0" 
-              allowfullscreen 
-              allow="autoplay"
-              loading="lazy">
-            </iframe>
-          </div>
-          <div class="mt-3 sm:mt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <p class="text-xs sm:text-sm text-slate-600">📹 วิดีโอแนะนำขั้นตอนการ Rack Out MV Breaker</p>
-            <a href="https://drive.google.com/uc?export=download&id=1ES43CyB6C2er8d7dGow4Cjw7OfradeNt" 
-              target="_blank"
-              rel="noopener"
-              class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition shadow-sm">
-             <i class="fa-solid fa-file-pdf"></i> Download PDF
-            </a>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200 card-hover">
-            <div class="flex items-start gap-3 sm:gap-4">
-              <span class="bg-blue-50 text-blue-600 p-2 sm:p-3 rounded-xl flex-shrink-0">
-                <i class="fa-solid fa-list-check text-base sm:text-xl"></i>
-              </span>
-              <div class="min-w-0">
-                <h3 class="font-bold text-slate-800 text-sm sm:text-base">ขั้นตอนหลัก (MV)</h3>
-                <ol class="text-xs sm:text-sm text-slate-600 mt-2 space-y-1.5 list-decimal list-inside">
-                  <li>ตรวจสอบ <b>PTW</b> และตัดแยกระบบ <b>LOTO</b></li>
-                  <li>สวม <b>PPE</b> ครบถ้วน (Arc Flash Suit)</li>
-                  <li>ตรวจสอบไฟ <b>LED</b> สถานะ Open/Close</li>
-                  <li>ปรับ <b>Selector Switch</b> เป็น OFF / Local</li>
-                  <li>ปลด <b>Release SW TRUCK</b></li>
-                  <li><b>Rack Out</b> Breaker ไป Disconnected</li>
-                  <li>สับ <b>Ground Switch</b> Close (ถ้ามี)</li>
-                  <li>ใส่กุญแจ <b>LOTO</b> ล็อกตู้ Breaker</li>
-                </ol>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200 card-hover">
-            <div class="flex items-start gap-3 sm:gap-4">
-              <span class="bg-amber-50 text-amber-600 p-2 sm:p-3 rounded-xl flex-shrink-0">
-                <i class="fa-solid fa-triangle-exclamation text-base sm:text-xl"></i>
-              </span>
-              <div class="min-w-0">
-                <h3 class="font-bold text-slate-800 text-sm sm:text-base">ข้อควรระวัง (MV)</h3>
-                <ul class="text-xs sm:text-sm text-slate-600 mt-2 space-y-1.5 list-disc list-inside">
-                  <li>ห้าม Rack Out ขณะ Breaker ยัง Close</li>
-                  <li>ตรวจสอบ <b>Arc Flash PPE</b> ให้พร้อม</li>
-                  <li>ยืนในตำแหน่งที่ปลอดภัย (ด้านข้างตู้)</li>
-                  <li>ตรวจสอบแรงดันตกค้างก่อนสัมผัส</li>
-                  <li>ระวัง <b>Arc Flash</b> และ <b>Arc Blast</b></li>
-                  <li>ห้ามทำงานคนเดียว</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="guideLV" class="space-y-4 sm:space-y-5 hidden">
-        <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-200 card-hover">
-          <h2 class="text-base sm:text-lg font-bold text-slate-800 mb-3 sm:mb-4 flex items-center gap-2">
-            <i class="fa-solid fa-video text-amber-600 text-lg sm:text-xl"></i> 
-            ขั้นตอนการ Rack Out Low Voltage Breaker (LV)
-          </h2>
-          <div class="aspect-video w-full bg-slate-900 rounded-xl overflow-hidden relative">
-            <iframe class="w-full h-full" src="https://www.youtube.com/watch?v=AnJOa7BTnpA" title="LV Operation Guide" frameborder="0" allowfullscreen loading="lazy"></iframe>
-          </div>
-          <div class="mt-3 sm:mt-4 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <p class="text-xs sm:text-sm text-slate-600">📹 วิดีโอแนะนำขั้นตอนการ Rack Out LV Breaker</p>
-            <a href="#" download class="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-medium transition shadow-sm">
-              <i class="fa-solid fa-file-pdf"></i> Download PDF
-            </a>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200 card-hover">
-            <div class="flex items-start gap-3 sm:gap-4">
-              <span class="bg-amber-50 text-amber-600 p-2 sm:p-3 rounded-xl flex-shrink-0">
-                <i class="fa-solid fa-list-check text-base sm:text-xl"></i>
-              </span>
-              <div class="min-w-0">
-                <h3 class="font-bold text-slate-800 text-sm sm:text-base">ขั้นตอนหลัก (LV)</h3>
-                <ol class="text-xs sm:text-sm text-slate-600 mt-2 space-y-1.5 list-decimal list-inside">
-                  <li>ตรวจสอบว่า <b>Breaker OFF</b> (Open) แล้ว</li>
-                  <li><b>Rack Out</b> Breaker ไป Disconnected</li>
-                  <li>สวม <b>PPE</b> ครบถ้วน</li>
-                  <li>ตรวจสอบว่าไม่มีแรงดันตกค้าง</li>
-                  <li>ติดป้าย <b>Do Not Operate</b></li>
-                </ol>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200 card-hover">
-            <div class="flex items-start gap-3 sm:gap-4">
-              <span class="bg-amber-50 text-amber-600 p-2 sm:p-3 rounded-xl flex-shrink-0">
-                <i class="fa-solid fa-triangle-exclamation text-base sm:text-xl"></i>
-              </span>
-              <div class="min-w-0">
-                <h3 class="font-bold text-slate-800 text-sm sm:text-base">ข้อควรระวัง (LV)</h3>
-                <ul class="text-xs sm:text-sm text-slate-600 mt-2 space-y-1.5 list-disc list-inside">
-                  <li>ยืนยัน Breaker OFF ก่อน Rack Out</li>
-                  <li>สวม PPE ทุกครั้ง</li>
-                  <li>ตรวจสอบป้ายเตือนบนตู้</li>
-                  <li>ระวังการทำงานร่วมกับ Load อื่น</li>
-                  <li>บันทึกใน Log ทุกครั้ง</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    </section>
-
-    <!-- TAB 2: OPERATOR -->
-    <section id="tab2" class="space-y-4 sm:space-y-5">
-      
-      <div class="bg-blue-50 rounded-2xl border border-blue-200 p-3 sm:p-4">
-        <div class="flex items-center gap-2">
-          <span class="role-badge operator">
-            <i class="fa-solid fa-user-gear"></i> OPERATOR
-          </span>
-          <span class="text-xs sm:text-sm text-blue-800 font-medium">แบบฟอร์มตรวจสอบก่อนปฏิบัติงาน</span>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-200">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              KKS Code
-              <span id="typeBadge" class="type-badge mv hidden">MV</span>
-            </label>
-            <input type="text" id="kksCode" class="w-full mt-1 p-2 sm:p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-blue-700 text-sm sm:text-base" readonly>
-          </div>
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">รายละเอียด</label>
-            <input type="text" id="description" class="w-full mt-1 p-2 sm:p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-sm sm:text-base" readonly placeholder="กำลังดึงข้อมูล...">
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mt-3">
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Local</label>
-            <input type="text" id="localField" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-xs sm:text-sm" readonly>
-          </div>
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Panel</label>
-            <input type="text" id="panelField" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-xs sm:text-sm" readonly>
-          </div>
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Rack</label>
-            <input type="text" id="rackField" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-xs sm:text-sm" readonly>
-          </div>
-        </div>
-        <div class="mt-3 sm:mt-4">
-          <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">
-            รหัส/ชื่อ ผู้ปฏิบัติงาน (Operator) <span class="text-red-500">*</span>
-          </label>
-          <input type="text" id="operatorId" placeholder="กรอกรหัสพนักงานหรือชื่อ" oninput="validateChecklistForm()" class="w-full mt-1 p-2 sm:p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white text-sm sm:text-base">
-        </div>
-      </div>
-
-      <div id="gpsBox" class="gps-box loading">
-        <i class="fa-solid fa-location-crosshairs text-lg"></i>
-        <div class="flex-1 min-w-0">
-          <p id="gpsText" class="font-semibold">กำลังดึงพิกัด GPS...</p>
-          <p id="gpsSub" class="text-[10px] opacity-75 truncate"></p>
-        </div>
-        <button onclick="requestGPS()" id="btnGps" class="text-xs px-2 py-1 rounded-lg bg-white/50 hover:bg-white/80 transition" title="รีเฟรช GPS">
-          <i class="fa-solid fa-rotate"></i>
-        </button>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200">
-        <div class="flex items-center justify-between text-xs sm:text-sm">
-          <span class="font-medium text-slate-600">ความคืบหน้า</span>
-          <span id="progressText" class="font-bold text-blue-600">0/8</span>
-        </div>
-        <div class="progress-bar mt-2">
-          <div id="progressFill" class="fill"></div>
-        </div>
-      </div>
-
-      <form id="inspectionForm" class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-200 space-y-2 sm:space-y-3">
-        <h3 class="font-bold text-slate-800 text-base sm:text-lg flex items-center gap-2 pb-2 sm:pb-3 border-b border-slate-100">
-          <i class="fa-solid fa-shield-check text-blue-600"></i>
-          รายการตรวจสอบความปลอดภัย
-        </h3>
-
-        <!-- MV Checklist -->
-        <div id="checklistMV">
-          <div class="checklist-item" data-step="1">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-pointer">
-              <input type="checkbox" id="chk_ptw" onchange="onStepCheck(1)">
-              <span class="label-text"><span class="step-badge">1</span>ตรวจสอบ PTW และ Print LOTO Tag <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="2">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_ppe" disabled onchange="onStepCheck(2)">
-              <span class="label-text"><span class="step-badge">2</span>สวม PPE ครบถ้วน (Arc Flash / ถุงมือ) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="3">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_led" disabled onchange="onStepCheck(3)">
-              <span class="label-text"><span class="step-badge">3</span>ตรวจสอบ KKS CODE&LED สถานะ Open เท่านั้น <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="4">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_selector" disabled onchange="onStepCheck(4)">
-              <span class="label-text"><span class="step-badge">4</span>ปรับ Selector Switch  Remote เป็น OFF <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="5">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_release" disabled onchange="onStepCheck(5)">
-              <span class="label-text"><span class="step-badge">5</span>ปลดสวิตช์ Release SW OFF เป็น TRUCK <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="6">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_rackout" disabled onchange="onStepCheck(6)">
-              <span class="label-text"><span class="step-badge">6</span>RackOut Breaker ไป Disconnected <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="7">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_ground" disabled onchange="onStepCheck(7)">
-              <span class="label-text"><span class="step-badge">7</span>สับ Ground Switch Close  <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-step="8">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_loto" disabled onchange="onStepCheck(8)">
-              <span class="label-text"><span class="step-badge">8</span>ใส่กุญแจ LOTO ล็อกตู้ Breaker บิดสวิตช์ Release SW เป็น OFF  <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- LV Checklist -->
-        <div id="checklistLV" class="hidden">
-          <div class="checklist-item" data-lv-step="1">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-pointer">
-              <input type="checkbox" id="chk_lv_breaker" onchange="onLvStepCheck(1)">
-              <span class="label-text"><span class="step-badge">1</span>Breaker OFF (Open) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-lv-step="2">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_lv_rackout" disabled onchange="onLvStepCheck(2)">
-              <span class="label-text"><span class="step-badge">2</span>Rack Out Breaker ไป Disconnected <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item disabled" data-lv-step="3">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="chk_lv_ppe" disabled onchange="onLvStepCheck(3)">
-              <span class="label-text"><span class="step-badge">3</span>สวม PPE ครบถ้วน <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Camera -->
-        <div class="pt-3 sm:pt-4 mt-2 border-t border-slate-100">
-          <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            ถ่ายภาพหน้าตู้จริง <span class="text-red-500">*</span>
-          </label>
-
-          <div class="camera-frame">
-            <video id="cameraVideo" autoplay playsinline class="hidden w-full h-full object-cover"></video>
-            <img id="imagePreview" class="hidden w-full h-full object-cover">
-            <div id="cameraPlaceholder" class="placeholder">
-              <i class="fa-solid fa-camera"></i>
-              <p class="text-xs sm:text-sm font-medium">กด "เปิดกล้อง" เพื่อถ่ายภาพ</p>
-              <p class="text-[10px] sm:text-xs text-slate-500 mt-1">ระบบจะขออนุญาตใช้งานกล้อง</p>
-            </div>
-            <div id="cameraGuide" class="camera-guide hidden">
-              <span>📸 วางหน้าตู้ให้อยู่ในกรอบ</span>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap gap-2 mt-3">
-            <button type="button" id="btnStartCamera" onclick="startCamera()" class="btn-primary flex-1 sm:flex-none">
-              <i class="fa-solid fa-video"></i> เปิดกล้อง
-            </button>
-            <button type="button" id="btnCapture" onclick="capturePhoto()" disabled class="btn-secondary flex-1 sm:flex-none opacity-50 cursor-not-allowed">
-              <i class="fa-solid fa-camera"></i> ถ่ายภาพ
-            </button>
-            <button type="button" id="btnRetake" onclick="retakePhoto()" class="hidden btn-secondary flex-1 sm:flex-none">
-              <i class="fa-solid fa-rotate-left"></i> ถ่ายใหม่
-            </button>
-          </div>
-          
-          <canvas id="cameraCanvas" class="hidden"></canvas>
-          <p id="photoStatus" class="text-xs text-slate-400 mt-2 hidden">
-            <i class="fa-regular fa-circle-check text-emerald-500 mr-1"></i> ถ่ายภาพเรียบร้อย
-          </p>
-        </div>
-
-        <button type="button" id="btnSubmit" onclick="submitInspection('OPERATOR')" disabled class="w-full py-3 sm:py-3.5 bg-slate-200 text-slate-500 font-bold rounded-xl cursor-not-allowed transition mt-2 sm:mt-3 text-sm sm:text-base">
-          <i class="fa-regular fa-circle-check mr-2"></i> กรุณากรอกข้อมูลและติ๊ก Checklist ให้ครบถ้วน
-        </button>
-      </form>
-    </section>
-
-    <!-- TAB 3: MAINTENANCE -->
-    <section id="tab3" class="hidden space-y-4 sm:space-y-5">
-      
-      <div class="maintenance-header rounded-2xl p-3 sm:p-4">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="role-badge maintenance">
-            <i class="fa-solid fa-screwdriver-wrench"></i> MAINTENANCE
-          </span>
-          <span class="text-xs sm:text-sm text-amber-800 font-medium">แบบฟอร์ม Recheck ก่อนเข้าปฏิบัติงานจริง</span>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-200">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              KKS Code
-              <span id="typeBadgeMT" class="type-badge mv hidden">MV</span>
-            </label>
-            <input type="text" id="kksCodeMT" class="w-full mt-1 p-2 sm:p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-amber-700 text-sm sm:text-base" readonly>
-          </div>
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">รายละเอียด</label>
-            <input type="text" id="descriptionMT" class="w-full mt-1 p-2 sm:p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-sm sm:text-base" readonly placeholder="กำลังดึงข้อมูล...">
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2 mt-3">
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Local</label>
-            <input type="text" id="localFieldMT" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-xs sm:text-sm" readonly>
-          </div>
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Panel</label>
-            <input type="text" id="panelFieldMT" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-xs sm:text-sm" readonly>
-          </div>
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">Rack</label>
-            <input type="text" id="rackFieldMT" class="w-full mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-xs sm:text-sm" readonly>
-          </div>
-        </div>
-        <div class="mt-3 sm:mt-4">
-          <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider">
-            รหัส/ชื่อ ผู้ตรวจสอบ (Maintenance) <span class="text-red-500">*</span>
-          </label>
-          <input type="text" id="maintenanceId" placeholder="กรอกรหัสพนักงานหรือชื่อ" oninput="validateMaintenanceForm()" class="w-full mt-1 p-2 sm:p-2.5 border border-amber-300 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition bg-white text-sm sm:text-base">
-        </div>
-      </div>
-
-      <div id="gpsBoxMT" class="gps-box loading">
-        <i class="fa-solid fa-location-crosshairs text-lg"></i>
-        <div class="flex-1 min-w-0">
-          <p id="gpsTextMT" class="font-semibold">กำลังดึงพิกัด GPS...</p>
-          <p id="gpsSubMT" class="text-[10px] opacity-75 truncate"></p>
-        </div>
-        <button onclick="requestGPSMT()" id="btnGpsMT" class="text-xs px-2 py-1 rounded-lg bg-white/50 hover:bg-white/80 transition" title="รีเฟรช GPS">
-          <i class="fa-solid fa-rotate"></i>
-        </button>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-5 border border-slate-200">
-        <div class="flex items-center justify-between text-xs sm:text-sm">
-          <span class="font-medium text-slate-600">ความคืบหน้า Recheck</span>
-          <span id="progressTextMT" class="font-bold text-amber-600">0/8</span>
-        </div>
-        <div class="progress-bar mt-2">
-          <div id="progressFillMT" class="fill maintenance"></div>
-        </div>
-      </div>
-
-      <form id="maintenanceForm" class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-amber-200 space-y-2 sm:space-y-3">
-        <h3 class="font-bold text-amber-800 text-base sm:text-lg flex items-center gap-2 pb-2 sm:pb-3 border-b border-amber-100">
-          <i class="fa-solid fa-clipboard-check text-amber-600"></i>
-          รายการ Recheck ความปลอดภัย
-        </h3>
-
-        <!-- ===== MT Checklist MV (8 items) ===== -->
-        <div id="checklistMT_MV">
-          <div class="checklist-item maintenance-item" data-mt-step="1">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-pointer">
-              <input type="checkbox" id="mt_visual" onchange="onMtStepCheck(1)">
-              <span class="label-text"><span class="step-badge">1</span>ตรวจสอบสภาพตู้ (Visual Check) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="2">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_ground" disabled onchange="onMtStepCheck(2)">
-              <span class="label-text"><span class="step-badge">2</span>ตรวจสอบสายดิน (Grounding) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="3">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_loto" disabled onchange="onMtStepCheck(3)">
-              <span class="label-text"><span class="step-badge">3</span>ตรวจสอบ LOTO Lock <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="4">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_breaker" disabled onchange="onMtStepCheck(4)">
-              <span class="label-text"><span class="step-badge">4</span>ตรวจสอบ Breaker Status <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="5">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_voltage" disabled onchange="onMtStepCheck(5)">
-              <span class="label-text"><span class="step-badge">5</span>ตรวจสอบแรงดันตกค้าง (Voltage) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="6">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_ppe" disabled onchange="onMtStepCheck(6)">
-              <span class="label-text"><span class="step-badge">6</span>ตรวจสอบ PPE + เครื่องมือ <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="7">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_env" disabled onchange="onMtStepCheck(7)">
-              <span class="label-text"><span class="step-badge">7</span>ตรวจสอบสภาพแวดล้อม (5S) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-step="8">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_approve" disabled onchange="onMtStepCheck(8)">
-              <span class="label-text"><span class="step-badge">8</span>อนุมัติให้ปฏิบัติงาน (Approve) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- ===== MT Checklist LV (3 items) ===== -->
-        <div id="checklistMT_LV" class="hidden">
-          <div class="checklist-item maintenance-item" data-mt-lv-step="1">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-pointer">
-              <input type="checkbox" id="mt_lv_breaker" onchange="onMtLvStepCheck(1)">
-              <span class="label-text"><span class="step-badge">1</span>Breaker OFF (Open) <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-lv-step="2">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_lv_rackout" disabled onchange="onMtLvStepCheck(2)">
-              <span class="label-text"><span class="step-badge">2</span>Rack Out Breaker ไป Disconnected <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-          <div class="checklist-item maintenance-item disabled" data-mt-lv-step="3">
-            <label class="flex items-start gap-2 sm:gap-3 cursor-not-allowed">
-              <input type="checkbox" id="mt_lv_ppe" disabled onchange="onMtLvStepCheck(3)">
-              <span class="label-text"><span class="step-badge">3</span>สวม PPE ครบถ้วน <span class="text-red-500">*</span></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- Camera -->
-        <div class="pt-3 sm:pt-4 mt-2 border-t border-amber-100">
-          <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            ถ่ายภาพ Recheck <span class="text-red-500">*</span>
-          </label>
-
-          <div class="camera-frame">
-            <video id="cameraVideoMT" autoplay playsinline class="hidden w-full h-full object-cover"></video>
-            <img id="imagePreviewMT" class="hidden w-full h-full object-cover">
-            <div id="cameraPlaceholderMT" class="placeholder">
-              <i class="fa-solid fa-camera"></i>
-              <p class="text-xs sm:text-sm font-medium">กด "เปิดกล้อง" เพื่อถ่ายภาพ</p>
-              <p class="text-[10px] sm:text-xs text-slate-500 mt-1">ระบบจะขออนุญาตใช้งานกล้อง</p>
-            </div>
-            <div id="cameraGuideMT" class="camera-guide hidden" style="border-color: rgba(245, 158, 11, 0.6);">
-              <span>📸 วางตำแหน่งที่ตรวจสอบในกรอบ</span>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap gap-2 mt-3">
-            <button type="button" id="btnStartCameraMT" onclick="startCameraMT()" class="btn-warning flex-1 sm:flex-none">
-              <i class="fa-solid fa-video"></i> เปิดกล้อง
-            </button>
-            <button type="button" id="btnCaptureMT" onclick="capturePhotoMT()" disabled class="btn-secondary flex-1 sm:flex-none opacity-50 cursor-not-allowed">
-              <i class="fa-solid fa-camera"></i> ถ่ายภาพ
-            </button>
-            <button type="button" id="btnRetakeMT" onclick="retakePhotoMT()" class="hidden btn-secondary flex-1 sm:flex-none">
-              <i class="fa-solid fa-rotate-left"></i> ถ่ายใหม่
-            </button>
-          </div>
-          
-          <canvas id="cameraCanvasMT" class="hidden"></canvas>
-          <p id="photoStatusMT" class="text-xs text-slate-400 mt-2 hidden">
-            <i class="fa-regular fa-circle-check text-amber-500 mr-1"></i> ถ่ายภาพเรียบร้อย
-          </p>
-        </div>
-
-        <!-- Note -->
-        <div class="pt-3 border-t border-amber-100">
-          <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
-            หมายเหตุ / ข้อเสนอแนะ
-          </label>
-          <textarea id="maintenanceNote" placeholder="ระบุหมายเหตุ (ถ้ามี)" rows="3" class="w-full p-2 sm:p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none transition bg-white text-sm sm:text-base"></textarea>
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="pt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" id="btnApprove" onclick="submitMaintenance('APPROVE')" disabled class="w-full py-3 sm:py-3.5 bg-slate-200 text-slate-500 font-bold rounded-xl cursor-not-allowed transition text-sm sm:text-base">
-            <i class="fa-solid fa-circle-check mr-2"></i> อนุมัติให้ปฏิบัติงาน
-          </button>
-          <button type="button" id="btnReject" onclick="submitMaintenance('REJECT')" disabled class="w-full py-3 sm:py-3.5 bg-slate-200 text-slate-500 font-bold rounded-xl cursor-not-allowed transition text-sm sm:text-base">
-            <i class="fa-solid fa-circle-xmark mr-2"></i> ปฏิเสธ ส่งกลับ
-          </button>
-        </div>
-      </form>
-    </section>
-
-    <!-- TAB 4: EMAIL -->
-    <section id="tab4" class="hidden space-y-4 sm:space-y-5">
-      <div class="bg-white rounded-2xl shadow-sm p-4 sm:p-6 border border-slate-200">
-        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2 mb-3 sm:mb-4">
-          <i class="fa-solid fa-users-gear text-blue-600"></i> 
-          จัดการ Email รับการแจ้งเตือน
-        </h2>
-        
-        <div class="space-y-3 sm:space-y-4">
-          <div>
-            <label class="block text-[10px] sm:text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-              ป้อน Email ที่ต้องการตรวจสอบ
-            </label>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input type="email" id="emailInput" placeholder="example@company.com" oninput="resetEmailActionState()" class="flex-1 p-2 sm:p-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition bg-white text-sm sm:text-base">
-              <button onclick="checkEmailState()" class="btn-primary sm:flex-none">
-                <i class="fa-solid fa-magnifying-glass"></i> ตรวจสอบ
-              </button>
-            </div>
-          </div>
-
-          <div id="emailResultBox" class="hidden p-3 sm:p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
-            <div class="flex items-start gap-3">
-              <span id="emailStatusIcon" class="text-xl sm:text-2xl">📧</span>
-              <div class="flex-1 min-w-0">
-                <p id="emailStatusText" class="text-sm font-semibold text-slate-700 break-all"></p>
-                <p id="emailStatusSub" class="text-xs text-slate-400 mt-0.5"></p>
-              </div>
-            </div>
-            
-            <div id="emailActionGroup" class="flex flex-wrap justify-end gap-2 border-t border-slate-200 pt-3">
-              <button id="btnAddEmail" onclick="executeAddEmail()" class="hidden btn-success text-sm py-2 px-4">
-                <i class="fa-solid fa-user-plus"></i> เพิ่ม Email
-              </button>
-              <button id="btnDeleteEmail" onclick="confirmDeleteEmail()" class="hidden btn-danger text-sm py-2 px-4">
-                <i class="fa-solid fa-user-minus"></i> ลบ Email
-              </button>
-            </div>
-          </div>
-
-          <div class="mt-4 sm:mt-6 pt-3 sm:pt-4 border-t border-slate-100">
-            <h4 class="text-xs sm:text-sm font-semibold text-slate-600 mb-2 sm:mb-3 flex items-center gap-2">
-              <i class="fa-regular fa-envelope"></i> รายการ Email ที่รับการแจ้งเตือน
-            </h4>
-            <div id="emailList" class="space-y-2">
-              <div class="text-center text-slate-400 py-4 text-xs sm:text-sm">กำลังโหลดข้อมูล...</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <footer class="mt-6 pb-6 sm:pb-8 footer-animate">
-    <div class="max-w-4xl mx-auto px-3 sm:px-4">
-      <div class="footer-gradient rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-        <div class="flex flex-col items-center justify-center gap-2 sm:gap-3 text-center">
-          
-          <div class="flex items-center gap-2 text-slate-700">
-            <span class="bg-blue-600 text-white p-1.5 rounded-lg">
-              <i class="fa-solid fa-bolt text-xs sm:text-sm"></i>
-            </span>
-            <span class="font-bold text-sm sm:text-base">
-              Breaker Safety Inspection
-            </span>
-          </div>
-          
-          <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 mt-1">
-            <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm">
-              <i class="fa-solid fa-user-tie text-blue-600 text-xs"></i>
-              <span class="font-semibold text-slate-700 text-xs sm:text-sm">กบรม1</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm">
-              <i class="fa-solid fa-helmet-safety text-amber-600 text-xs"></i>
-              <span class="font-semibold text-slate-700 text-xs sm:text-sm">หบฟม1-ฟ</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5 bg-white px-3 py-1.5 rounded-full border border-slate-200 shadow-sm">
-              <i class="fa-solid fa-industry text-emerald-600 text-xs"></i>
-              <span class="font-semibold text-slate-700 text-xs sm:text-sm">โรงไฟฟ้าแม่เมาะ</span>
-            </span>
-          </div>
-          
-          <div class="w-full max-w-md h-px bg-gradient-to-r from-transparent via-slate-300 to-transparent my-1"></div>
-          
-          <p class="text-[10px] sm:text-xs text-slate-500">
-            © <span id="footerYear"></span> การไฟฟ้าฝ่ายผลิตแห่งประเทศไทย (กฟผ.) — Mae Moh Power Plant
-          </p>
-          
-          <p class="text-[10px] sm:text-xs text-slate-400">
-            <i class="fa-solid fa-code-branch mr-1"></i>
-            Version 3.4 · Register Mode Ready
-          </p>
-          
-        </div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- เติม ?v=3.4 เพื่อบังคับเบราว์เซอร์โหลดไฟล์ JS ใหม่ทันที -->
-  <script src="script.js?v=3.4"></script>
-  
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      const yearEl = document.getElementById('footerYear');
-      if (yearEl) yearEl.textContent = new Date().getFullYear();
-    });
-    
-    function switchGuideType(type) {
-      const btnMV = document.getElementById('btnGuideMV');
-      const btnLV = document.getElementById('btnGuideLV');
-      const guideMV = document.getElementById('guideMV');
-      const guideLV = document.getElementById('guideLV');
-      
-      if (type === 'LV') {
-        btnMV.classList.remove('active');
-        btnLV.classList.add('active', 'lv-active');
-        guideMV.classList.add('hidden');
-        guideLV.classList.remove('hidden');
-      } else {
-        btnLV.classList.remove('active', 'lv-active');
-        btnMV.classList.add('active');
-        guideLV.classList.add('hidden');
-        guideMV.classList.remove('hidden');
-      }
-      
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+let loginP = null;
+function doLogin(msg) {
+  if (loginP) return loginP;
+  loginP = (async () => {
+    for (;;) {
+      const v = await dlg('เข้าสู่ระบบ PM Motor 1E', `${msg ? `<div class="msg">${e(msg)}</div>` : ''}<label>แผนก (เช่น 2E0)<input id="ld" autocapitalize="characters" autocomplete="off" value="${e(localStorage.getItem('pm_dept') || '')}"></label><label>รหัสผ่าน<input id="lc" type="password" inputmode="numeric" autocomplete="off"></label><label>ชื่อ–นามสกุล (ใช้บันทึกว่าใครแก้ไขข้อมูล)<input id="ln" value="${e(localStorage.getItem('pm_user') || '')}"></label><p class="mute" style="margin:12px 0 0">👁 ผู้ชม: แผนก <b>VIEW</b> รหัส <b>1234</b> (ดูอย่างเดียว)</p>`, { ok: 'เข้าสู่ระบบ', cancel: 0, get: d => ({ d: d.querySelector('#ld').value.trim(), c: d.querySelector('#lc').value.trim(), n: d.querySelector('#ln').value.trim() }) });
+      if (!v.d || !v.c || v.n.length < 2) { msg = 'กรอกแผนก รหัสผ่าน และชื่อให้ครบ'; continue; }
+      try {
+        const r = await api('login', [v.d, v.c, v.n]);
+        localStorage.setItem('pm_token', r.token); localStorage.setItem('pm_user', r.name); localStorage.setItem('pm_dept', r.dept); localStorage.setItem('pm_role', r.role || 'edit');
+        setNavUser(); return;
+      } catch (x) { msg = x.message || String(x); }
     }
-  </script>
+  })().finally(() => { loginP = null; });
+  return loginP;
+}
+function isView() { return !!localStorage.getItem('pm_token') && localStorage.getItem('pm_role') === 'view'; }
+function setNavUser() {
+  const a = $('#navUser'), has = !!localStorage.getItem('pm_token'), vw = isView();
+  if (a) {
+    a.textContent = !has ? '' : vw ? `👁 ผู้ชม (${localStorage.getItem('pm_user')}) · ออก` : `👤 ${localStorage.getItem('pm_user')} (${localStorage.getItem('pm_dept')}) · ออก`;
+    a.classList.toggle('vm', has && vw);
+  }
+  const nn = document.querySelector('nav a[data-r="new"]'); if (nn) nn.style.display = vw ? 'none' : '';
+}
+async function api(action, args = []) {
+  const url = getApi();
+  if (!url) throw new Error('ยังไม่ได้ตั้งค่า URL ของ Google Apps Script Web App');
+  const call = async () => {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args, token: localStorage.getItem('pm_token') || '' }) });
+    return res.json();
+  };
+  let j = await call();
+  if (!j.ok && j.error === 'AUTH' && action !== 'login') { localStorage.removeItem('pm_token'); await doLogin(); j = await call(); }
+  if (!j.ok) throw new Error(j.error || 'เรียก API ไม่สำเร็จ');
+  return j.data;
+}
+
+const T = { vib:[4.5,7.1], bear:[80,90], wind:[120,130], ir:[70,90], load:[100,115] };
+const CK = ['Bolt-Stud','Frame','Conduit','Cooling Fan','Fin','Ground point','Fan Air Flow','Noise','Cleaning','Grease DE','Grease NDE'];
+const GR = [['IR กล้องอินฟราเรด °C',['ซ้าย','บน','ขวา'],'ir'],['Winding °C',['P1','P2','P3'],'w'],['Vibration mm/s',['1','2','3','4','5','6'],'v'],['Bearing °C',['DE','NDE'],'b'],['กระแส A',['เฟส 1','เฟส 2','เฟส 3'],'i']];
+const $ = s => document.querySelector(s), app = $('#app');
+const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n = v => v === '' || v == null || isNaN(+v) ? null : +v;
+const mx = a => { const x = (a || []).filter(v => v != null); return x.length ? Math.max(...x) : null; };
+const fd = d => d ? new Date(d + 'T00:00').toLocaleDateString('th-TH', { day:'numeric', month:'short', year:'numeric' }) : '-';
+const f1 = v => v == null ? '-' : (Math.round(v * 10) / 10).toString();
+let ALL = [], M = [], byK = {}, H = [], P = [], A = [], by = {}, last = {}, loaded = 0, err = '', q = '', fq = '';
+let MS = [], PH = {}, PC = {}, E = '', busy = 0, R = 'bi'; const stk = []; const route = () => R;
+const chips = ['ปกติ','เฝ้าระวัง','เกินเกณฑ์'];
+const chip = l => `<span class="chip l${l}">${chips[l]}</span>`;
+
+let RG_PAGE = 1, RG_SIZE = 50, RG_SORT = { key:'', dir:0 };
+let MF_FILES = null;
+
+function enrich(r) {
+  const m = byK[r.k] || {};
+  r.vm = mx(r.v); r.irm = mx(r.ir); r.wm = mx(r.w); r.bm = mx(r.b); r.im = mx(r.i);
+  r.load = r.im != null && m.a ? r.im / m.a * 100 : null;
+  const z = TH(m), t = [['Vib',r.vm,z.vib],['Bearing',r.bm,z.bear],['Winding',r.wm,z.wind],['IR',r.irm,z.ir],['Load',r.load,z.load]], why = [];
+  let l = 0;
+  t.forEach(([nm, v, th]) => { if (v == null) return; const x = v >= th[1] ? 2 : v >= th[0] ? 1 : 0; if (x) { why.push(nm + ' ' + f1(v)); l = Math.max(l, x); } });
+  r.lvl = l; r.why = why; return r;
+}
+
+function rebuild() {
+  byK = {}; ALL.forEach(m => byK[m.k] = m);
+  M = ALL.filter(m => m.pm === 'Y');
+  const mp = new Map(); [...H, ...P].forEach(r => mp.set(r.k + '_' + r.d, r));
+  A = [...mp.values()].sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  by = {}; last = {};
+  A.forEach(r => { enrich(r); (by[r.k] = by[r.k] || []).push(r); last[r.k] = r; });
+  if (typeof biInvalidate === 'function') biInvalidate();
+}
+
+
+function draw() {
+  let r = route();
+  if (isView() && ['new', 'edit', 'wo'].includes(r)) { R = 'bi'; r = 'bi'; }
+  if (r !== 'edit') MF_FILES = null;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === (r === 'cfg' ? 'cfg' : byK[r] || r === 'edit' || r === 'wo' || r === 'pr' ? 'reg' : r)));
+  let h = err ? `<div class="msg">${e(err)}</div>` : '';
+  if (!getApi()) { app.innerHTML = h + '<div class="msg">ไม่พบลิงก์ API ในไฟล์ index.html</div>'; return; }
+  if (!loaded && !err) { app.innerHTML = h + '<p class="mute">กำลังโหลดข้อมูล…</p>'; return; }
+  if (!ALL.length) { app.innerHTML = h + '<div class="card">ยังไม่มีข้อมูลมอเตอร์ในระบบ</div>'; return; }
+  app.innerHTML = h + (r === 'bi' ? bi() : r === 'wo' ? woForm() : r === 'pr' ? woPrint() : r === 'edit' ? edit(byK[E]) : byK[r] ? detail(byK[r]) : r === 'list' ? list() : r === 'reg' ? reg() : r === 'new' ? form() : dash());
+  if (r === 'list') rows();
+  if (r === 'reg') regRows();
+  loadPhotos(); initPads(); updWoBtns(); applyViewMode();
+}
+
+function zoom(src, alt) {
+  const d = document.createElement('div');
+  d.className = 'ov';
+  d.style.background = 'rgba(0,0,0,.88)';
+  d.style.cursor = 'zoom-out';
+  d.innerHTML = `<img src="${src}" alt="${e(alt)}" style="max-width:100%;max-height:92vh;object-fit:contain;border-radius:8px"><button class="btn" type="button" style="position:fixed;top:12px;right:12px;width:auto">✕ ปิด</button>`;
+  d.addEventListener('click', () => d.remove());
+  document.body.appendChild(d);
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') document.querySelectorAll('.ov img').forEach(i => i.closest('.ov').remove()); });
+document.addEventListener('click', async ev => {
+  const zi = ev.target.closest('img[data-photo]');
+  if (zi && zi.src.startsWith('data:')) { zoom(zi.src, zi.alt); return; }
+  const dm = ev.target.closest('[data-dm]'); if (dm) { DM = DM === +dm.dataset.dm ? 0 : +dm.dataset.dm; draw(); }
+  const pr = ev.target.closest('[data-pre]'); if (pr) window._pre = pr.dataset.pre;
+  const ee = ev.target.closest('[data-e]'); if (ee) E = ee.dataset.e;
+  const mb = ev.target.closest('[data-mt]'); if (mb) { const [a, b] = mb.dataset.mt.split('|'); mtDlg(a, b); }
+  if (ev.target.closest('#qflush')) flush();
+  if (ev.target.closest('#esave')) esave();
+  if (ev.target.closest('#enext')) enext();
+  const g = ev.target.closest('[data-go]'); if (g) { stk.push(route()); R = g.dataset.go; window.scrollTo(0, 0); draw(); }
+  if (ev.target.closest('[data-back]')) { R = stk.pop() || 'bi'; draw(); }
+  if (ev.target.closest('#save')) save();
+  if (ev.target.closest('#fill')) fill();
+
+  /* ---- sort หัวตาราง ---- */
+  const sh = ev.target.closest('[data-sort]');
+  if (sh) {
+    const k = sh.dataset.sort;
+    if (RG_SORT.key !== k) RG_SORT = { key:k, dir:1 };
+    else RG_SORT.dir = RG_SORT.dir === 0 ? 1 : RG_SORT.dir === 1 ? 2 : 0;
+    if (RG_SORT.dir === 0) RG_SORT.key = '';
+    RG_PAGE = 1;
+    regRows();
+    document.querySelectorAll('th.sortable').forEach(th => {
+      th.classList.remove('asc','desc');
+      if (th.dataset.sort === RG_SORT.key) {
+        if (RG_SORT.dir === 1) th.classList.add('asc');
+        if (RG_SORT.dir === 2) th.classList.add('desc');
+      }
+    });
+    return;
+  }
+  /* ---- pagination ---- */
+  const pg = ev.target.closest('[data-pg]');
+  if (pg) {
+    const v = pg.dataset.pg;
+    if (v === 'first') RG_PAGE = 1;
+    else if (v === 'prev') RG_PAGE = Math.max(1, RG_PAGE - 1);
+    else if (v === 'next') RG_PAGE = RG_PAGE + 1;
+    else if (v === 'last') RG_PAGE = 999999;
+    else RG_PAGE = +v;
+    regRows();
+    return;
+  }
+  /* ---- เอกสารแนบ: อัปโหลด ---- */
+  if (ev.target.closest('#mfUp')) { uploadDrawingFlow(); return; }
+  /* ---- เอกสารแนบ: ลบ ---- */
+  const mfDel = ev.target.closest('[data-mf-del]');
+  if (mfDel) {
+    const i = +mfDel.dataset.mfDel;
+    if (!MF_FILES) MF_FILES = parseFiles(byK[E].files).slice();
+    MF_FILES.splice(i, 1);
+    draw();
+    return;
+  }
+});
+
+document.addEventListener('input', ev => {
+  if (ev.target.id === 'q') { q = ev.target.value; rows(); }
+  if (ev.target.id === 'fq') { fq = ev.target.value; rows(); }
+  if (ev.target.id === 'fm') pick();
+  const f = ev.target.dataset.f;
+  if (f) {
+    F[f] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+    RG_PAGE = 1;
+    regRows();
+  }
+  if (ev.target.id === 'rgSize') {
+    RG_SIZE = +ev.target.value || 50;
+    RG_PAGE = 1;
+    regRows();
+  }
+});
+
+document.addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t.dataset.dy !== undefined) { DY = +t.value; DM = 0; draw(); return; }
+  if (t.dataset.plan) {
+    const k = t.dataset.plan, on = t.checked;
+    if (!await dlg('ยืนยันการแก้แผน PM', `${e(byK[k].n)}<br>${on ? 'เพิ่มเข้าแผน PM' : 'เอาออกจากแผน PM'}`)) { t.checked = !on; return; }
+    try { await gs('setPlan', k, on); await dlg('บันทึกแล้ว', 'อัปเดตแผน PM เรียบร้อย', { cancel: 0 }); await load(); draw(); }
+    catch (x) { await dlg('ไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+  }
+});
+
+function dash() {
+  const today = new Date().toISOString().slice(0, 10), yr = today.slice(0, 4);
+  const L = M.map(m => ({ m, r: last[m.k] }));
+  const al = L.filter(x => x.r && x.r.lvl === 2).length, wr = L.filter(x => x.r && x.r.lvl === 1).length;
+  const done = L.filter(x => x.r && x.r.d.slice(0, 4) === yr).length;
+  const att = L.filter(x => x.r && x.r.lvl > 0).sort((a, b) => b.r.lvl - a.r.lvl);
+  const rec = [...A].reverse().slice(0, 8).map(r => `<tr data-go="${e(r.k)}"><td>${fd(r.d)}</td><td>${e(byK[r.k]?.n || r.k)}</td><td>${chip(r.lvl)}</td></tr>`).join('');
+  return `<div class="kpi"><div><b>${M.length}</b><span>มอเตอร์ในแผน PM</span></div><div><b style="color:var(--acc2)">${done}</b><span>ตรวจแล้วในปี ${+yr + 543}</span></div><div><b style="color:var(--warn)">${wr}</b><span>เฝ้าระวัง</span></div><div><b style="color:var(--bad)">${al}</b><span>เกินเกณฑ์</span></div></div>
+  <div class="card" data-go="reg" style="cursor:pointer">ทะเบียนมอเตอร์ทั้งโรงไฟฟ้า <b>${ALL.length}</b> ตัว · ไม่อยู่ในแผน PM ${ALL.length - M.length} ตัว · ข้อมูล nameplate ไม่ครบ ${ALL.filter(m => comp(m) < 100).length} ตัว</div>
+  <h2>มอเตอร์ที่ต้องติดตาม (ค่าล่าสุด)</h2><div class="card w"><table><tr><th>มอเตอร์</th><th>ตรวจล่าสุด</th><th>สาเหตุ</th><th></th></tr>${att.map(x => `<tr data-go="${e(x.m.k)}"><td>${e(x.m.n)}</td><td>${fd(x.r.d)}</td><td>${e(x.r.why.join(', '))}</td><td>${chip(x.r.lvl)}</td></tr>`).join('') || '<tr><td colspan=4 class="mute">ไม่มีรายการเกินเกณฑ์</td></tr>'}</table></div>
+  ${mon()}
+  <h2>บันทึกล่าสุด</h2><div class="card w"><table>${rec}</table></div>`;
+}
+
+function list() {
+  return `<div class="row"><input id="q" placeholder="ค้นหา KKS หรือชื่อ" value="${e(q)}"><select id="fq">${[['','ทั้งหมด'],['done','ตรวจแล้วปีนี้'],['todo','ยังไม่ตรวจปีนี้']].map(([k, t]) => `<option value="${k}" ${fq === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div><div class="card w"><table><thead><tr><th>KKS</th><th>ชื่อ</th><th>kW</th><th>ปีนี้</th><th>ตรวจล่าสุด</th><th>Vib</th><th>Bearing</th><th>Load %</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>`;
+}
+
+function rows() {
+  const tb = $('#tb'); if (!tb) return; const s = q.toLowerCase();
+  tb.innerHTML = M.filter(m => (!fq || (fq === 'done') === !!(last[m.k] && last[m.k].d.slice(0, 4) === new Date().getFullYear() + '')) && (m.k + m.n).toLowerCase().includes(s))
+    .map(m => { const r = last[m.k] || {}; return `<tr data-go="${e(m.k)}"><td>${e(m.k)}</td><td>${e(m.n)}</td><td>${f1(m.kw)}</td><td>${r.d && r.d.slice(0, 4) === new Date().getFullYear() + '' ? 'ตรวจแล้ว' : 'ยังไม่ตรวจ'}</td><td>${fd(r.d)}</td><td>${f1(r.vm)}</td><td>${f1(r.bm)}</td><td>${f1(r.load)}</td><td>${r.d ? chip(r.lvl) : ''}</td></tr>`; }).join('');
+}
+
+function chart(t, key, th, u) {
+  const p = (by[t] || []).filter(r => r[key] != null);
+  if (p.length < 2) return `<div class="card"><h3>${u[0]}</h3><span class="mute">มีข้อมูลไม่พอสำหรับกราฟ</span></div>`;
+  const t0 = new Date(p[0].d), t1 = new Date(p.at(-1).d), sp = Math.max(t1 - t0, 1), hi = Math.max(...p.map(r => r[key]), th ? th[0] : 0) * 1.1 || 1;
+  const X = d => 20 + (new Date(d) - t0) / sp * 290, Y = v => 100 - v / hi * 90;
+  const pts = p.map(r => `${X(r.d).toFixed(1)},${Y(r[key]).toFixed(1)}`).join(' ');
+  return `<div class="card"><h3>${u[0]}</h3><svg viewBox="0 0 320 112" width="100%" role="img" aria-label="${u[0]}"><line x1="20" y1="100" x2="310" y2="100" stroke="var(--line)"/>${th ? `<line x1="20" x2="310" y1="${Y(th[0])}" y2="${Y(th[0])}" stroke="var(--warn)" stroke-dasharray="3"/><text x="22" y="${Y(th[0]) - 2}">เฝ้าระวัง ${th[0]}</text>` : ''}<polyline points="${pts}" fill="none" stroke="var(--acc2)" stroke-width="2.2"/>${p.map(r => `<circle cx="${X(r.d)}" cy="${Y(r[key])}" r="3" fill="var(--acc)"><title>${fd(r.d)}: ${f1(r[key])} ${u[1]}</title></circle>`).join('')}<text x="2" y="12">${f1(hi / 1.1)}</text><text x="20" y="110">${fd(p[0].d)}</text><text x="310" y="110" text-anchor="end">${fd(p.at(-1).d)}</text></svg></div>`;
+}
+
+function detail0(m) {
+  const h = by[m.k] || [], r = h.at(-1), pct = (v, b) => v != null && b ? Math.min(v / b * 100, 130) : 0;
+  const cmp = r ? `<div class="card"><h3>ค่าที่วัดได้ เทียบ nameplate (${fd(r.d)})</h3>${[['กระแสสูงสุด', r.im, m.a, 'A'], ['กำลังไฟ', r.kw, m.kw, 'kW']].map(([l, v, b, u]) => `<div style="margin-bottom:10px">${l}: <b>${f1(v)}</b> / ${f1(b)} ${u} ${v != null && b ? `(${f1(v / b * 100)}%)` : ''}<div class="bar"><i style="width:${pct(v, b)}%;background:${v / b > 1 ? 'var(--bad)' : 'linear-gradient(90deg,var(--acc),var(--acc2))'}"></i></div></div>`).join('')}<div>สถานะ ${chip(r.lvl)} ${r.why.length ? e(r.why.join(', ')) : ''} ${r.rm ? `<br><span class="mute">หมายเหตุ: ${e(r.rm)}</span>` : ''}</div></div>` : '<div class="card mute">ยังไม่มีประวัติ PM</div>';
+  return `<div class="row"><button class="btn" data-back>‹ กลับ</button><button class="btn p" data-go="new" data-pre="${e(m.k)}">บันทึก PM ตัวนี้</button></div><h2 style="margin-top:0">${e(m.n)}</h2>${np(m)}${cmp}<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${chart(m.k, 'vm', TH(m).vib, ['Vibration สูงสุด', 'mm/s'])}${chart(m.k, 'bm', TH(m).bear, ['Bearing temp สูงสุด', '°C'])}${chart(m.k, 'im', null, ['กระแสสูงสุด', 'A'])}${chart(m.k, 'irm', TH(m).ir, ['IR temp สูงสุด', '°C'])}</div><h2>ประวัติ PM</h2><div class="card w"><table><tr><th>วันที่</th><th>Vib</th><th>Bearing</th><th>Winding</th><th>IR</th><th>กระแส</th><th>Load %</th><th>สถานะ</th><th>หมายเหตุ</th></tr>${[...h].reverse().map(x => `<tr><td>${fd(x.d)}</td><td>${f1(x.vm)}</td><td>${f1(x.bm)}</td><td>${f1(x.wm)}</td><td>${f1(x.irm)}</td><td>${f1(x.im)}</td><td>${f1(x.load)}</td><td>${chip(x.lvl)}</td><td>${e(x.rm)}</td></tr>`).join('')}</table></div>`;
+}
+
+function form() {
+  const pre = window._pre || ''; window._pre = '';
+  const fld = ([t, ls, k]) => `<div class="card"><h3>${t}</h3><div class="g">${ls.map((l, i) => `<label>${l}<input type="number" step="any" inputmode="decimal" id="f-${k}-${i}"></label>`).join('')}</div></div>`;
+  setTimeout(() => { if (pre) { $('#fm').value = pre; pick(); } }, 0);
+  return `<h2 style="margin-top:0">บันทึก PM</h2><div class="card"><div class="row"><label>มอเตอร์ (KKS หรือชื่อ)<input id="fm" list="ml" autocomplete="off"></label><label>วันที่ตรวจ<input type="date" id="fd" value="${new Date().toISOString().slice(0, 10)}"></label><label>สถานะมอเตอร์<select id="fs"><option>Running</option><option>Stop</option><option>Overhaul</option></select></label></div><datalist id="ml">${ALL.map(m => `<option value="${e(m.k)}">${e(m.n)}</option>`).join('')}</datalist><div id="np" class="mute">เลือกมอเตอร์เพื่อดู nameplate</div></div>${GR.map(fld).join('')}<div class="card"><h3>กำลังไฟ</h3><label>kW ที่วัดได้<input type="number" step="any" id="f-kw"></label></div><div class="card"><h3>เช็กลิสต์ (ติ๊ก = ปกติ)</h3><div class="g">${CK.map((c, i) => `<label class="ck"><input type="checkbox" id="c${i}" checked>${c}</label>`).join('')}</div></div><div class="card"><label>หมายเหตุ<textarea id="rm" rows="2"></textarea></label></div><div class="row"><button class="btn" id="fill">เติมจากครั้งล่าสุด</button><button class="btn p" id="save">บันทึก</button></div><div id="out"></div>`;
+}
+
+function pick() {
+  const m = byK[$('#fm').value], o = $('#np');
+  if (!m) { o.textContent = 'เลือกมอเตอร์เพื่อดู nameplate'; return; }
+  const r = last[m.k];
+  o.innerHTML = `${e(m.n)} · ${f1(m.kw)} kW · ${f1(m.v)} V · ${f1(m.a)} A · ${f1(m.rpm)} rpm${r ? ` · ตรวจล่าสุด ${fd(r.d)}` : ''}`;
+}
+function fill() {
+  const r = last[$('#fm').value]; if (!r) return;
+  GR.forEach(([, ls, k]) => ls.forEach((_, i) => { const v = r[k][i]; $(`#f-${k}-${i}`).value = v ?? ''; }));
+  $('#f-kw').value = r.kw ?? '';
+  CK.forEach((_, i) => $('#c' + i).checked = r.ck?.[i] !== '0');
+  $('#fs').value = r.st || 'Running';
+}
+async function save() {
+  const k = $('#fm').value, d = $('#fd').value;
+  if (!byK[k] || !d) { await dlg('ข้อมูลไม่ครบ', 'เลือกมอเตอร์จากรายการและระบุวันที่ก่อนบันทึก', { cancel: 0 }); return; }
+  const r = { k, d, st: $('#fs').value, kw: n($('#f-kw').value), ck: CK.map((_, i) => $('#c' + i).checked ? '1' : '0'), rm: $('#rm').value.trim() };
+  GR.forEach(([, ls, g]) => r[g] = ls.map((_, i) => n($(`#f-${g}-${i}`).value)));
+  const dup = (by[k] || []).some(x => x.d === d);
+  if (!await dlg('ยืนยันการบันทึก PM', `${e(byK[k].n)}<br>วันที่ ${fd(d)}${dup ? '<br><b>มีบันทึกของวันนี้อยู่แล้ว จะถูกเขียนทับ</b>' : ''}`)) return;
+  try {
+    const st = await send('saveRecord', [r]);
+    if (st === 'queued') { H = H.filter(x => !(x.k === k && x.d === d)); H.push(r); rebuild(); }
+    await dlg('บันทึกแล้ว', st === 'queued' ? 'ไม่มีสัญญาณ เก็บไว้ในเครื่องแล้ว จะส่งลง Google Sheet อัตโนมัติเมื่อกลับมาออนไลน์' : 'บันทึกลง Google Sheet เรียบร้อย', { cancel: 0 });
+    if (st === 'ok') await load();
+    R = 'new'; window.scrollTo(0, 0); draw();
+  } catch (x) { await dlg('บันทึกไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+}
+
+const gs = (fn, ...a) => api(fn, a);
+async function load() {
+  const [d, wo] = await Promise.all([gs('getData'), gs('getWOs').catch(() => null)]); if (wo) WOS = wo;
+  ALL = d.motors || []; H = d.records || []; MS = d.maint || []; PH = {};
+  (d.photos || []).forEach(p => PH[p.k + '|' + p.t] = p);
+  P = []; loaded = 1; err = ''; rebuild();
+  if (!['new','edit','cfg','wo','pr'].includes(route())) draw();
+}
+async function init() {
+  qbar(); setNavUser();
+  if (!getApi()) { draw(); return; }
+  try { await load(); flush(); setNavUser(); }
+  catch (x) { loaded = 1; err = 'โหลดข้อมูลไม่สำเร็จ: ' + (x.message || x); draw(); }
+}
+
+const F = { q:'', v:'', l:'', i:'', pm:false, gap:false }, REQ = ['sn','ins','ip','ven','mod','bde','bnd','wt','a','rpm','v','kw'];
+const comp = m => Math.round(REQ.filter(k => m[k] != null && m[k] !== '').length / REQ.length * 100);
+const opt = k => [...new Set(ALL.map(m => m[k]).filter(Boolean))].sort();
+const FLD = [['ไฟฟ้า',[['kw','กำลัง kW'],['v','แรงดัน V'],['a','กระแส A'],['rpm','รอบ rpm'],['pf','PF'],['ac','AC/DC'],['ins','Insulation'],['ip','IP'],['fr','Frame'],['abb','ABB type']]],['เครื่องกล',[['bde','Bearing DE'],['bnd','Bearing NDE'],['lu','จาระบี'],['rg','Regrease'],['gr','ปริมาณ g/bearing'],['wt','น้ำหนัก kg']]],['ผู้ผลิตและการติดตั้ง',[['ven','ผู้ผลิต'],['mod','รุ่น'],['sn','Serial'],['loc','ตำแหน่ง'],['sh','Space heater'],['br','Breaker']]]];
+
+/* ---- เอกสารแนบต่อมอเตอร์ ---- */
+function parseFiles(v) {
+  if (!v) return [];
+  if (Array.isArray(v)) return v;
+  try { const a = JSON.parse(v); return Array.isArray(a) ? a : []; } catch(e) { return []; }
+}
+function viewUrl(id) { return `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`; }
+function dlUrl(id) { return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`; }
+function fileIcon(t) {
+  const k = String(t || '').toLowerCase();
+  if (k.includes('dwg') || k.includes('draw')) return '📐';
+  if (k.includes('man') || k.includes('datasheet')) return '📘';
+  if (k.includes('wir') || k.includes('conn')) return '🔌';
+  return '📄';
+}
+
+function np(m) {
+  const files = parseFiles(m.files);
+  return `<div class="card"><div class="row"><div><b>${e(m.k)}</b><br><span class="mute">ข้อมูลครบ ${comp(m)}%</span></div><label class="ck"><input type="checkbox" data-plan="${e(m.k)}" ${m.pm === 'Y' ? 'checked' : ''}>อยู่ในแผน PM</label><button class="btn" data-e="${e(m.k)}" data-go="edit">แก้ไขข้อมูล</button></div>${FLD.map(([t, fs]) => `<h3 style="margin-top:12px">${t}</h3><div class="g">${fs.map(([k, l]) => `<div class="mute">${l}<br><b style="color:var(--ink)">${m[k] != null && m[k] !== '' ? e(m[k]) : '-'}</b></div>`).join('')}</div>`).join('')}
+  <h3 style="margin-top:14px">📎 เอกสารแนบ (Drawing / Manual / Wiring)</h3>
+  ${files.length ? `<div class="mf-list">${files.map(f => fileItem(f)).join('')}</div>` : (isView() ? '<p class="mute">ยังไม่มีเอกสารแนบ</p>' : '<p class="mute">ยังไม่มีเอกสารแนบ — เพิ่มได้ที่หน้า "แก้ไขข้อมูล"</p>')}
+  </div>`;
+}
+function detail(m) {
+  const base = (by[m.k] || []).length ? detail0(m) : `<div class="row"><button class="btn" data-back>‹ กลับ</button><button class="btn p" data-go="new" data-pre="${e(m.k)}">บันทึก PM ตัวนี้</button></div><h2 style="margin-top:0">${e(m.n)}</h2>${np(m)}<div class="card mute">ยังไม่มีประวัติ PM</div>`;
+  return base + ph(m) + woList(m) + mt(m);
+}
+
+/* ====== ทะเบียนมอเตอร์ (มี sort + pagination) ====== */
+function reg() {
+  const sel = (f, k, t) => `<select data-f="${f}"><option value="">${t}</option>${opt(k).map(x => `<option ${F[f] === x ? 'selected' : ''}>${e(x)}</option>`).join('')}</select>`;
+  const th = (k, l, cls='') => `<th class="sortable ${cls}" data-sort="${k}">${l}<span class="arr"></span></th>`;
+  return `<h2 style="margin-top:0">ทะเบียนมอเตอร์ <span class="mute" id="cnt"></span></h2>
+  <div class="row">
+    <input data-f="q" placeholder="ค้นหา KKS ชื่อ S/N รุ่น" value="${e(F.q)}">
+    ${sel('v', 'ven', 'ทุกผู้ผลิต')}
+    ${sel('l', 'loc', 'ทุกตำแหน่ง')}
+    ${sel('i', 'ins', 'ทุก insulation')}
+    <label class="ck"><input type="checkbox" data-f="pm" ${F.pm ? 'checked' : ''}>เฉพาะในแผน PM</label>
+    <label class="ck"><input type="checkbox" data-f="gap" ${F.gap ? 'checked' : ''}>ข้อมูลไม่ครบ</label>
+  </div>
+  <div class="card w">
+    <table>
+      <thead><tr>
+        ${th('k','KKS')}
+        ${th('n','ชื่อ')}
+        ${th('kw','kW','num')}
+        ${th('v','V','num')}
+        ${th('a','A','num')}
+        ${th('rpm','rpm','num')}
+        ${th('ven','ผู้ผลิต')}
+        ${th('loc','ตำแหน่ง')}
+        ${th('comp','ข้อมูล','num')}
+        ${th('pm','แผน PM')}
+      </tr></thead>
+      <tbody id="rt"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <div class="th-ctrl">
+      <div class="row">
+        <label>ต่อหน้า
+          <select id="rgSize">${[50,100,200].map(x => `<option value="${x}" ${RG_SIZE === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        </label>
+      </div>
+      <div class="th-pager" id="rgPager"></div>
+    </div>
+    <div class="th-info" id="rgInfo"></div>
+  </div>`;
+}
+
+function regRows() {
+  const t = $('#rt'); if (!t) return;
+  const s = F.q.toLowerCase();
+  let L = ALL.filter(m => (!F.v || m.ven === F.v) && (!F.l || m.loc === F.l) && (!F.i || m.ins === F.i) && (!F.pm || m.pm === 'Y') && (!F.gap || comp(m) < 100) && (!s || [m.k, m.n, m.sn, m.mod].join(' ').toLowerCase().includes(s)));
+
+  if (RG_SORT.key && RG_SORT.dir) {
+    const key = RG_SORT.key, dir = RG_SORT.dir === 1 ? 1 : -1;
+    const cmp = (a, b) => {
+      let av, bv;
+      if (key === 'comp') { av = comp(a); bv = comp(b); }
+      else if (key === 'pm') { av = a.pm === 'Y' ? 1 : 0; bv = b.pm === 'Y' ? 1 : 0; }
+      else if (['kw','v','a','rpm'].includes(key)) { av = a[key] ?? -Infinity; bv = b[key] ?? -Infinity; }
+      else { av = String(a[key] ?? ''); bv = String(b[key] ?? ''); }
+      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * dir;
+      return String(av).localeCompare(String(bv), 'th') * dir;
+    };
+    L = [...L].sort(cmp);
+  }
+
+  const total = L.length;
+  const pages = Math.max(1, Math.ceil(total / RG_SIZE));
+  if (RG_PAGE > pages) RG_PAGE = pages;
+  if (RG_PAGE < 1) RG_PAGE = 1;
+  const start = (RG_PAGE - 1) * RG_SIZE;
+  const page = L.slice(start, start + RG_SIZE);
+
+  $('#cnt').textContent = `(${total}/${ALL.length})`;
+
+  t.innerHTML = page.map(m => `<tr data-go="${e(m.k)}">
+    <td>${e(m.k)}</td><td>${e(m.n)}</td>
+    <td>${f1(m.kw)}</td><td>${f1(m.v)}</td><td>${f1(m.a)}</td><td>${f1(m.rpm)}</td>
+    <td>${e(m.ven)}</td><td>${e(m.loc)}</td>
+    <td>${comp(m)}%</td><td>${m.pm === 'Y' ? 'ใช่' : '-'}</td>
+  </tr>`).join('') || `<tr><td colspan="10" class="mute">ไม่พบข้อมูล</td></tr>`;
+
+  const pager = $('#rgPager');
+  if (pager) {
+    const btn = (lbl, v, dis=false, on=false, nav=false) =>
+      `<button type="button" data-pg="${v}" ${dis ? 'disabled' : ''} class="${on ? 'on' : ''}${nav ? ' nav' : ''}">${lbl}</button>`;
+    let h = '';
+    h += btn('⏮', 'first', RG_PAGE === 1, false, true);
+    h += btn('‹', 'prev', RG_PAGE === 1, false, true);
+    const show = new Set([1, pages]);
+    for (let i = RG_PAGE - 2; i <= RG_PAGE + 2; i++) if (i >= 1 && i <= pages) show.add(i);
+    const arr = [...show].sort((a,b) => a - b);
+    let prev = 0;
+    arr.forEach(p => {
+      if (prev && p - prev > 1) h += `<button type="button" disabled class="nav">…</button>`;
+      h += btn(p, p, false, p === RG_PAGE);
+      prev = p;
+    });
+    h += btn('›', 'next', RG_PAGE === pages, false, true);
+    h += btn('⏭', 'last', RG_PAGE === pages, false, true);
+    pager.innerHTML = h;
+  }
+  const info = $('#rgInfo');
+  if (info) {
+    const from = total ? start + 1 : 0, to = Math.min(start + RG_SIZE, total);
+    info.textContent = total
+      ? `แสดง ${from}–${to} จากทั้งหมด ${total} รายการ · หน้า ${RG_PAGE}/${pages} · ${RG_SIZE} รายการ/หน้า`
+      : 'ไม่พบรายการที่ตรงกับตัวกรอง';
+  }
+}
+
+const TH = m => ({ vib:[m.vw ?? T.vib[0], m.va ?? T.vib[1]], bear:[m.bw ?? T.bear[0], m.ba ?? T.bear[1]], wind:[m.ww ?? T.wind[0], m.wa ?? T.wind[1]], ir:[m.iw ?? T.ir[0], m.ia ?? T.ir[1]], load:[m.lw ?? T.load[0], m.la ?? T.load[1]] });
+function dlg(t, h, o = {}) {
+  return new Promise(ok => {
+    const d = document.createElement('div'); d.className = 'ov';
+    d.innerHTML = `<div class="dl" role="dialog"><h3>${t}</h3><div>${h}</div><div class="row" style="margin:14px 0 0">${o.cancel === 0 ? '' : '<button class="btn" data-x="0">ยกเลิก</button>'}<button class="btn p" data-x="1">${o.ok || 'ยืนยัน'}</button></div></div>`;
+    d.addEventListener('click', ev => { const b = ev.target.closest('[data-x]'); if (!b) return; const y = b.dataset.x === '1', v = y && o.get ? o.get(d) : y; d.remove(); ok(v); });
+    document.body.appendChild(d);
+  });
+}
+
+// ---- คิวออฟไลน์ ----
+const qget = () => { try { return JSON.parse(localStorage.getItem('pmq') || '[]'); } catch (x) { return []; } };
+const qset = a => { try { localStorage.setItem('pmq', JSON.stringify(a)); return true; } catch (x) { return false; } };
+function qbar() {
+  const q = qget(), b = $('#qb'); if (!b) return;
+  b.innerHTML = (navigator.onLine ? '' : '<div class="msg">ออฟไลน์: บันทึก PM รูป และงานซ่อมได้ ข้อมูลจะเก็บในเครื่องก่อน</div>') + (q.length ? `<div class="msg">รอส่งลง Google Sheet ${q.length} รายการ <button class="btn" id="qflush">ส่งเลย</button></div>` : '');
+}
+function enq(fn, arg) { const q = qget(); q.push({ fn, arg }); if (!qset(q)) throw new Error('พื้นที่เก็บในเครื่องเต็ม ลองส่งข้อมูลที่ค้างก่อน'); qbar(); return 'queued'; }
+async function send(fn, arg) {
+  if (!navigator.onLine || qget().length) return navigator.onLine ? (await flush(), qget().length ? enq(fn, arg) : await send(fn, arg)) : enq(fn, arg);
+  try { await gs(fn, ...arg); return 'ok'; }
+  catch (x) { if (!navigator.onLine) return enq(fn, arg); throw x; }
+}
+async function flush() {
+  if (busy || !navigator.onLine) return; busy = 1; let q = qget(), n0 = q.length;
+  try { while (q.length) { await gs(q[0].fn, ...q[0].arg); q.shift(); qset(q); } } catch (x) {}
+  busy = 0; qbar(); if (n0 && !q.length) { try { await load(); draw(); } catch (x) {} }
+}
+window.addEventListener('online', () => { qbar(); flush(); });
+window.addEventListener('offline', qbar);
+setInterval(flush, 30000);
+
+// ---- รูปถ่าย (กล้องสด getUserMedia สำหรับ GitHub Pages) ----
+const gps = () => new Promise(ok => {
+  if (!navigator.geolocation) return ok(null);
+  navigator.geolocation.getCurrentPosition(p => ok([+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)]), () => ok(null), { timeout: 8000, enableHighAccuracy: true });
+});
+function ph(m) {
+  return `<h2>รูปภาพ</h2><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${[['nameplate', 'Nameplate'], ['motor', 'ตัวมอเตอร์']].map(([t, l]) => {
+    const p = PH[m.k + '|' + t];
+    return `<div class="card"><h3>${l}</h3>${p ? `<img data-photo="${e(p.id)}" alt="${l}" title="กดเพื่อขยาย" style="width:100%;max-width:240px;height:150px;object-fit:cover;display:block;border-radius:10px;cursor:zoom-in;background:var(--line)">` : '<p class="mute">ยังไม่มีรูป</p>'}${p && p.lat != null ? `<p class="mute">พิกัด ${p.lat}, ${p.lng} · <a target="_blank" rel="noopener" href="https://www.google.com/maps?q=${p.lat},${p.lng}">เปิดแผนที่</a></p>` : ''}<div class="row" style="margin:8px 0 0"><button class="btn p" type="button" onclick="openCam('${e(m.k)}','${t}')">${p ? 'เปิดกล้องถ่ายใหม่' : 'เปิดกล้องถ่ายรูป'}</button><label class="btn" style="text-align:center">เลือกจากคลังภาพ<input type="file" accept="image/*" hidden data-gal="${e(m.k)}|${t}"></label></div></div>`;
+  }).join('')}</div>`;
+}
+async function photoConfirm(k, t, data, pos, gallery) {
+  const old = PH[k + '|' + t];
+  const v2 = await dlg(t === 'motor' ? 'บันทึกรูปมอเตอร์' : 'บันทึกรูป Nameplate',
+    `${e(byK[k].n)}<br><img src="${data}" style="width:100%;border-radius:10px;margin-top:8px">${t === 'motor' ? `<label>พิกัด (lat, lng)<input id="ll" ${pos ? 'readonly' : ''} value="${pos ? pos.join(', ') : ''}" placeholder="18.2921, 99.7515"></label><span class="mute">${pos ? 'ได้พิกัดจากเครื่อง ณ ตอนถ่ายแล้ว' : gallery ? 'รูปจากคลังภาพ จึงไม่ใช้ GPS อัตโนมัติ (ตำแหน่งเครื่องอาจไม่ตรงกับที่ถ่าย) กรอกพิกัดเองหรือเว้นว่าง' : 'ไม่ได้พิกัดอัตโนมัติ ให้วางพิกัดจาก Google Maps หรือเว้นว่าง'}</span>` : ''}${old ? '<br><b>จะแทนที่รูปเดิม</b>' : ''}`,
+    { get: x => ({ ll: (x.querySelector('#ll') || {}).value || '' }) });
+  if (!v2) return;
+  const [la, ln] = (v2.ll || '').split(',').map(x => n(x.trim()));
+  try {
+    const st = await send('savePhoto', [{ k, t, data, lat: la ?? null, lng: ln ?? null }]);
+    await dlg('บันทึกแล้ว', st === 'queued' ? 'เก็บไว้ในเครื่อง รอส่งเมื่อมีสัญญาณ' : 'บันทึกรูปเรียบร้อย', { cancel: 0 });
+    if (st === 'ok') await load(); draw();
+  } catch (err2) { await dlg('บันทึกรูปไม่สำเร็จ', e(err2.message || err2), { cancel: 0 }); }
+}
+document.addEventListener('change', async ev => {
+  const t = ev.target; if (!t.matches('[data-gal]')) return;
+  const f = t.files[0]; if (!f) return; const [k, ty] = t.dataset.gal.split('|');
+  let data; try { data = await shrink(f); } catch (x) { await dlg('อ่านรูปไม่ได้', 'ลองเลือกรูปอื่น', { cancel: 0 }); return; }
+  t.value = ''; await photoConfirm(k, ty, data, null, true);
+});
+function loadPhotos() {
+  document.querySelectorAll('img[data-photo]').forEach(async i => {
+    const id = i.dataset.photo;
+    PC[id] = PC[id] || gs('getPhoto', id).catch(() => null);
+    const u = await PC[id];
+    if (u) i.src = u; else i.alt = 'โหลดรูปไม่ได้ (ออฟไลน์?)';
+  });
+}
+async function openCam(k, t) {
+  const posP = t === 'motor' ? gps() : Promise.resolve(null);
+  let stream = null;
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('เบราว์เซอร์ไม่รองรับกล้องสด');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (x) {
+    await dlg('เปิดกล้องสดไม่ได้', `สาเหตุ: ${e(x.message || x)}<br><br>กรุณาอนุญาตสิทธิ์ Camera ให้เว็บไซต์นี้ในเบราว์เซอร์`, { cancel: 0 });
+    return;
+  }
+  const d = document.createElement('div'); d.className = 'ov';
+  d.innerHTML = `<div class="dl"><h3>${t === 'motor' ? 'ถ่ายรูปตัวมอเตอร์' : 'ถ่ายรูป Nameplate'}</h3><video id="camV" autoplay playsinline muted style="width:100%;border-radius:10px;background:#000"></video><div class="row" style="margin-top:12px"><button class="btn" id="camX" type="button">ยกเลิก</button><button class="btn p" id="camS" type="button">ถ่ายภาพ</button></div></div>`;
+  document.body.appendChild(d);
+  const v = d.querySelector('#camV'); v.srcObject = stream;
+  const stop = () => { if (stream) { stream.getTracks().forEach(tr => tr.stop()); stream = null; } };
+  d.querySelector('#camX').onclick = () => { stop(); d.remove(); };
+  d.querySelector('#camS').onclick = async () => {
+    const s = Math.min(1, 1280 / Math.max(v.videoWidth || 1280, v.videoHeight || 720));
+    const c = document.createElement('canvas'); c.width = (v.videoWidth || 1280) * s; c.height = (v.videoHeight || 720) * s;
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', 0.75);
+    stop(); d.remove();
+    await photoConfirm(k, t, data, await posP, false);
+  };
+}
+
+// ---- ประวัติซ่อม/CM ----
+const MT = ['CM ซ่อมแก้ไข','เปลี่ยนอะไหล่','เติมจาระบี','Overhaul','Rewind','อื่นๆ'];
+function mt(m) {
+  const L = MS.filter(x => x.k === m.k).sort((a, b) => a.d < b.d ? 1 : -1);
+  return `<h2>ประวัติซ่อมบำรุง</h2><div class="card w"><div class="row" style="margin:6px 0 10px"><button class="btn p" data-mt="${e(m.k)}|">เพิ่มรายการ</button></div><table><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th><th>อะไหล่</th><th>หยุดเครื่อง ชม.</th><th></th></tr>${L.map(x => `<tr><td>${fd(x.d)}</td><td>${e(x.t)}</td><td style="white-space:normal">${e(x.x)}</td><td>${e(x.p)}</td><td>${f1(x.h)}</td><td><button class="btn" data-mt="${e(m.k)}|${e(x.id)}">แก้ไข</button></td></tr>`).join('') || '<tr><td colspan="6" class="mute">ยังไม่มีรายการ</td></tr>'}</table></div>`;
+}
+async function mtDlg(k, id) {
+  const o = MS.find(x => x.id === id) || { d: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), t: MT[0], x: '', p: '', h: '' };
+  if (id && !navigator.onLine) { await dlg('ออฟไลน์', 'การแก้หรือลบรายการเดิมต้องมีสัญญาณอินเทอร์เน็ต', { cancel: 0 }); return; }
+  const q = (d, s) => d.querySelector(s);
+  const v = await dlg(id ? 'แก้ไขรายการซ่อม' : 'เพิ่มรายการซ่อม', `<label>วันที่<input type="date" id="md" value="${e(o.d)}"></label><label>ประเภท<select id="mtp">${MT.map(t => `<option ${t === o.t ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>รายละเอียด (อาการ / งานที่ทำ)<textarea id="mx" rows="3">${e(o.x)}</textarea></label><label>อะไหล่ที่ใช้<input id="mp" value="${e(o.p)}"></label><label>หยุดเครื่อง (ชั่วโมง)<input id="mh" type="number" step="any" value="${e(o.h ?? '')}"></label>${id ? '<label class="ck" style="margin-top:10px"><input type="checkbox" id="mdel">ลบรายการนี้</label>' : ''}`, { ok: 'ถัดไป', get: d => ({ d: q(d, '#md').value, t: q(d, '#mtp').value, x: q(d, '#mx').value.trim(), p: q(d, '#mp').value.trim(), h: n(q(d, '#mh').value), del: !!(q(d, '#mdel') || {}).checked }) });
+  if (!v) return;
+  if (!v.d || !v.x) { await dlg('ข้อมูลไม่ครบ', 'ระบุวันที่และรายละเอียดงาน', { cancel: 0 }); return; }
+  try {
+    if (v.del) { if (!await dlg('ยืนยันการลบ', `ลบรายการ ${e(o.t)} วันที่ ${fd(o.d)} ?<br><b>ลบแล้วกู้คืนไม่ได้</b>`)) return; await gs('deleteMaint', id); }
+    else {
+      if (!await dlg(id ? 'ยืนยันการแก้ไข' : 'ยืนยันการบันทึก', `${e(byK[k].n)}<br>${fd(v.d)} · ${e(v.t)}<br>${e(v.x)}`)) return;
+      const rec = { id: id || '', k, d: v.d, t: v.t, x: v.x, p: v.p, h: v.h };
+      const st = await send('saveMaint', [rec]);
+      if (st === 'queued') { MS = MS.filter(x => x.id !== id); MS.push({ ...rec, id: id || 'tmp' + Date.now() }); await dlg('บันทึกแล้ว', 'เก็บไว้ในเครื่อง รอส่งเมื่อมีสัญญาณ', { cancel: 0 }); draw(); return; }
+    }
+    await dlg('บันทึกแล้ว', 'ดำเนินการเรียบร้อย', { cancel: 0 }); await load(); draw();
+  } catch (x) { await dlg('ไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+}
+
+// ---- แก้ไขข้อมูลมอเตอร์ + เกณฑ์เตือนรายตัว ----
+const NUM = ['kw','v','a','rpm','pf','ip','wt','vw','va','bw','ba','ww','wa','iw','ia','lw','la'];
+const TF = [['vw','Vib เฝ้าระวัง mm/s',T.vib[0]],['va','Vib เกินเกณฑ์ mm/s',T.vib[1]],['bw','Bearing เฝ้าระวัง °C',T.bear[0]],['ba','Bearing เกินเกณฑ์ °C',T.bear[1]],['ww','Winding เฝ้าระวัง °C',T.wind[0]],['wa','Winding เกินเกณฑ์ °C',T.wind[1]],['iw','IR เฝ้าระวัง °C',T.ir[0]],['ia','IR เกินเกณฑ์ °C',T.ir[1]],['lw','Load เฝ้าระวัง %',T.load[0]],['la','Load เกินเกณฑ์ %',T.load[1]]];
+const EF = [['n','ชื่อ'],...FLD.flatMap(x => x[1]),['br','Breaker']], LAB = {}; [...EF, ...TF].forEach(x => LAB[x[0]] = x[1]);
+function edit(m) {
+  if (!m) return '<div class="card">ไม่พบมอเตอร์</div>';
+  const files = MF_FILES || parseFiles(m.files);
+  return `<div class="row"><button class="btn" data-back>‹ ยกเลิก</button></div><h2 style="margin-top:0">แก้ไขข้อมูล ${e(m.k)} <span class="mute">(ครบ ${comp(m)}%)</span></h2>
+  <div class="card"><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">${EF.map(([k, l]) => `<label>${l}<input data-ef="${k}" inputmode="${NUM.includes(k) ? 'decimal' : 'text'}" value="${e(m[k] ?? '')}"></label>`).join('')}</div></div>
+  <div class="card"><h3>เกณฑ์เตือนของมอเตอร์ตัวนี้</h3><p class="mute">เว้นว่าง = ใช้ค่ามาตรฐาน</p><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">${TF.map(([k, l, d]) => `<label>${l}<input type="number" step="any" data-ef="${k}" value="${e(m[k] ?? '')}" placeholder="${d}"></label>`).join('')}</div></div>
+  <div class="card"><h3>📎 เอกสารแนบ (Drawing / Manual / Wiring)</h3>
+    <p class="mute">อัปโหลดไฟล์ (PDF, รูป, DWG/DXF, Word, Excel ขนาดไม่เกิน 10 MB) — ดู/ดาวน์โหลดได้จากทุกเครื่องที่ล็อกอิน ไม่ต้องมีบัญชี Google</p>
+    <div class="mf-list" id="mfList">${mfListHtml(files)}</div>
+    <div class="mf-add">
+      <label>ประเภท<select id="mfType"><option value="dwg">Drawing</option><option value="man">Manual / Datasheet</option><option value="wir">Wiring Diagram</option><option value="doc">อื่นๆ</option></select></label>
+      <label>เลือกไฟล์<input id="mfFile" type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.dwg,.dxf,.doc,.docx,.xls,.xlsx"></label>
+      <button class="btn p" type="button" id="mfUp">อัปโหลด</button>
+    </div>
+  </div>
+  <div class="row"><button class="btn p" id="esave">บันทึกการแก้ไข</button><button class="btn" id="enext">ข้อมูลไม่ครบตัวถัดไป ›</button></div>`;
+}
+async function esave() {
+  const m = byK[E], ch = {}, ln = [], bad = [];
+  document.querySelectorAll('[data-ef]').forEach(i => {
+    const k = i.dataset.ef; let v = i.value.trim();
+    if (NUM.includes(k)) { if (v !== '' && isNaN(+v)) { bad.push(LAB[k]); return; } v = v === '' ? '' : +v; }
+    if (String(v) !== String(m[k] ?? '')) { ch[k] = v; ln.push(`${LAB[k]}: ${e(m[k] ?? '-')} → ${e(v === '' ? '-' : v)}`); }
+  });
+  /* เอกสารแนบ */
+  if (MF_FILES && JSON.stringify(MF_FILES) !== JSON.stringify(parseFiles(m.files))) {
+    ch.files = JSON.stringify(MF_FILES);
+    ln.push(`เอกสารแนบ: ${parseFiles(m.files).length} → ${MF_FILES.length} ไฟล์`);
+  }
+  if (bad.length) { await dlg('ค่าไม่ถูกต้อง', 'ต้องเป็นตัวเลข: ' + e(bad.join(', ')), { cancel: 0 }); return; }
+  if (!ln.length) { await dlg('ไม่มีการเปลี่ยนแปลง', 'ยังไม่ได้แก้ข้อมูลใดเลย', { cancel: 0 }); return; }
+  if (!await dlg('ยืนยันการแก้ไข ' + e(m.k), ln.join('<br>'))) return;
+  if (!navigator.onLine) { await dlg('ออฟไลน์', 'การแก้ข้อมูลทะเบียนต้องมีสัญญาณอินเทอร์เน็ต', { cancel: 0 }); return; }
+  try { await gs('updateMotor', m.k, ch); await dlg('บันทึกแล้ว', 'แก้ไขข้อมูลเรียบร้อย', { cancel: 0 }); await load(); MF_FILES = null; R = m.k; window.scrollTo(0, 0); draw(); }
+  catch (x) { await dlg('บันทึกไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+}
+function enext() {
+  const i = ALL.findIndex(x => x.k === E), nx = ALL.slice(i + 1).find(x => comp(x) < 100) || ALL.find(x => comp(x) < 100);
+  if (!nx) { dlg('ครบทุกตัวแล้ว', 'ไม่มีมอเตอร์ที่ข้อมูลไม่ครบ', { cancel: 0 }); return; }
+  E = nx.k; MF_FILES = null; window.scrollTo(0, 0); draw();
+}
+
+let DY = new Date().getFullYear(), DM = 0;
+const MN = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+function mon() {
+  const ys = [...new Set([...A.map(r => +r.d.slice(0, 4)), new Date().getFullYear()])].sort((a, b) => b - a);
+  const inM = (m, mo) => (by[m.k] || []).filter(r => +r.d.slice(0, 4) === DY && (!mo || +r.d.slice(5, 7) === mo));
+  const cnt = Array.from({ length: 12 }, (_, i) => M.filter(m => inM(m, i + 1).length).length);
+  let det = '';
+  if (DM) {
+    const ok = M.filter(m => inM(m, DM).length), no = M.filter(m => !inM(m, DM).length);
+    const tb = (L, f) => `<div class="w" style="max-height:320px;overflow:auto"><table>${L.map(m => `<tr data-go="${e(m.k)}"><td>${e(m.n)}</td><td>${f(m)}</td></tr>`).join('') || '<tr><td class="mute">ไม่มี</td></tr>'}</table></div>`;
+    det = `<div class="g" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div class="card"><h3>ตรวจแล้ว ${ok.length} ตัว</h3>${tb(ok, m => inM(m, DM).map(r => fd(r.d)).join(', '))}</div><div class="card"><h3>ยังไม่ตรวจ ${no.length} ตัว</h3>${tb(no, m => last[m.k] ? 'ล่าสุด ' + fd(last[m.k].d) : 'ไม่เคยตรวจ')}</div></div>`;
+  }
+  return `<h2>การตรวจรายเดือน (กดเดือนเพื่อดูรายชื่อ)</h2><div class="row"><label style="max-width:200px">ปี<select data-dy>${ys.map(y => `<option value="${y}" ${y === DY ? 'selected' : ''}>${y + 543}</option>`).join('')}</select></label></div><div class="card w"><table>${cnt.map((c, i) => `<tr data-dm="${i + 1}" style="cursor:pointer;${DM === i + 1 ? 'background:var(--acc-soft)' : ''}"><td>${MN[i]}</td><td>${c}/${M.length}</td><td style="width:55%"><div class="bar"><i style="width:${M.length ? c / M.length * 100 : 0}%"></i></div></td></tr>`).join('')}</table></div>${det}`;
+}
+
+// ===== ใบงานซ่อม / Inspection Sheet =====
+const WO_HEAD_DEFAULTS = { dept: 'กบรม1-ฟ.', sect: 'หบฟม1-ฟ.' };
+const WO_LOGO_SRC = 'LogoEGAT-EN.png';
+const MAX_WO_PHOTOS = 6;
+
+const WO_TIPS = {
+  dept: 'แผนก/หน่วยงาน (Department) — แก้ไขได้',
+  sect: 'ส่วนงาน (Section) — แก้ไขได้',
+  jobNo: 'หมายเลขงาน (Job No.)',
+  woNo: 'หมายเลขใบงาน (Work Order No.)',
+  idNo: 'หมายเลขอุปกรณ์/เอกสาร (ID No.)',
+  from: 'วันที่เริ่มงาน',
+  to: 'วันที่สิ้นสุดงาน',
+  'np.freq': 'ความถี่ของไฟฟ้า (Hz) เช่น 50 Hz',
+  'np.pole': 'จำนวนขั้วแม่เหล็ก (Pole) ของมอเตอร์',
+  'np.sf': 'Service Factor — ตัวคูณการใช้งานเกินพิกัด เช่น 1.15',
+  'np.trise': 'อุณหภูมิที่ยอมให้สูงขึ้น (Temperature rise) หน่วย K หรือ °C',
+  'np.amb': 'อุณหภูมิแวดล้อมขณะใช้งาน (Ambient temperature °C)',
+  'np.seal': 'ชนิด/เบอร์ซีลกันน้ำมัน (Seal type/number)',
+  'np.inst': 'ลักษณะการติดตั้ง: Horizontal (นอน) / Vertical (ตั้ง)',
+  'np.conn': 'การต่อขดลวด: Star (ดาว) / Delta (สามเหลี่ยม)',
+  'np.rot': 'ทิศทางการหมุน: CW (ตามเข็ม) / CCW (ทวนเข็ม)',
+  'b.nl.date': 'วันที่ทดสอบ No-Load ก่อนซ่อม',
+  'b.ol.date': 'วันที่ทดสอบ On-Load ก่อนซ่อม',
+  'a.nl.date': 'วันที่ทดสอบ No-Load หลังซ่อม',
+  'a.ol.date': 'วันที่ทดสอบ On-Load หลังซ่อม',
+  'vuv': 'แรงดันระหว่างเฟส U-V (โวลต์)',
+  'vvw': 'แรงดันระหว่างเฟส V-W (โวลต์)',
+  'vwu': 'แรงดันระหว่างเฟส W-U (โวลต์)',
+  'iu': 'กระแสเฟส U (แอมป์)',
+  'iv': 'กระแสเฟส V (แอมป์)',
+  'iw': 'กระแสเฟส W (แอมป์)',
+  'nv': 'ความสั่นสะเทือนแนวตั้ง (Vertical) ที่ด้าน NDE (mm/s)',
+  'nh': 'อุณหภูมิเรือนตลับลูกปืน (Housing temp) ด้าน NDE (°C)',
+  'na': 'ความสั่นสะเทือนแนวแกน (Axial) ด้าน NDE (mm/s)',
+  'dv': 'ความสั่นสะเทือนแนวตั้ง (Vertical) ที่ด้าน DE (mm/s)',
+  'dh': 'อุณหภูมิเรือนตลับลูกปืน (Housing temp) ด้าน DE (°C)',
+  'da': 'ความสั่นสะเทือนแนวแกน (Axial) ด้าน DE (mm/s)',
+  'tde': 'อุณหภูมิตลับลูกปืนด้าน DE (°C)',
+  'tnde': 'อุณหภูมิตลับลูกปืนด้าน NDE (°C)',
+  'irv': 'แรงดันทดสอบฉนวน (Vdc) เช่น 500V, 1000V',
+  'irc.ug': 'ฉนวนเฟส U ต่อกราวด์ (ฝั่ง Cable) หน่วย MΩ',
+  'irc.vg': 'ฉนวนเฟส V ต่อกราวด์ (ฝั่ง Cable) หน่วย MΩ',
+  'irc.wg': 'ฉนวนเฟส W ต่อกราวด์ (ฝั่ง Cable) หน่วย MΩ',
+  'irc.uvwg': 'ฉนวน 3 เฟสต่อกราวด์ (ฝั่ง Cable) หน่วย MΩ',
+  'irc.uv': 'ฉนวนระหว่างเฟส U-V (ฝั่ง Cable) หน่วย MΩ',
+  'irc.vw': 'ฉนวนระหว่างเฟส V-W (ฝั่ง Cable) หน่วย MΩ',
+  'irc.wu': 'ฉนวนระหว่างเฟส W-U (ฝั่ง Cable) หน่วย MΩ',
+  'irw.ug': 'ฉนวนเฟส U ต่อกราวด์ (ฝั่ง Winding) หน่วย MΩ',
+  'irw.vg': 'ฉนวนเฟส V ต่อกราวด์ (ฝั่ง Winding) หน่วย MΩ',
+  'irw.wg': 'ฉนวนเฟส W ต่อกราวด์ (ฝั่ง Winding) หน่วย MΩ',
+  'irw.uvwg': 'ฉนวน 3 เฟสต่อกราวด์ (ฝั่ง Winding) หน่วย MΩ',
+  'irw.uv': 'ฉนวนระหว่างเฟส U-V (ฝั่ง Winding) หน่วย MΩ',
+  'irw.vw': 'ฉนวนระหว่างเฟส V-W (ฝั่ง Winding) หน่วย MΩ',
+  'irw.wu': 'ฉนวนระหว่างเฟส W-U (ฝั่ง Winding) หน่วย MΩ',
+  'shv': 'แรงดันของ Space heater (V)',
+  'shi': 'ฉนวนของ Space heater (MΩ)',
+  'ruv': 'ความต้านทานขดลวดระหว่างเฟส U-V (Ω)',
+  'rvw': 'ความต้านทานขดลวดระหว่างเฟส V-W (Ω)',
+  'rwu': 'ความต้านทานขดลวดระหว่างเฟส W-U (Ω)',
+  'luv': 'ความเหนี่ยวนำขดลวดระหว่างเฟส U-V (mH)',
+  'lvw': 'ความเหนี่ยวนำขดลวดระหว่างเฟส V-W (mH)',
+  'lwu': 'ความเหนี่ยวนำขดลวดระหว่างเฟส W-U (mH)',
+  'i.0': 'ตัวเรือน/โครงมอเตอร์ (Frame)',
+  'i.1': 'ฝาหน้า/ฝาหลัง (Front/Back End Bracket)',
+  'i.2': 'ขาตั้ง/ขายึด (Feet / Leg)',
+  'i.3': 'รูอัดจาระบี (Grease Inlet)',
+  'i.4': 'รูระบายจาระบี (Grease Draining)',
+  'i.5': 'ฝาครอบพัดลม (Fan Cover)',
+  'i.6': 'ใบพัดลม (Fan Blade)',
+  'i.7': 'อื่นๆ (1)',
+  'i.8': 'กล่องขั้วต่อ/ขั้วต่อ (Terminal / Terminal Box)',
+  'i.9': 'การต่อขดลวด (Winding Connection)',
+  'i.10': 'ฮีตเตอร์กันชื้น (Space Heater)',
+  'i.11': 'ข้องต่อ/คัปปลิง (Coupling)',
+  'i.12': 'แผ่นฐาน (Base Plate)',
+  'i.13': 'ฐานราก (Foundation)',
+  'i.14': 'โรเตอร์ (Rotor)',
+  'i.15': 'อื่นๆ (2)',
+  'rp.rew': 'ระบุว่ามีการพันขดลวดใหม่หรือไม่ (Yes/No)',
+  'rp.bn': 'รุ่น/เบอร์ตลับลูกปืนด้าน NDE',
+  'rp.bd': 'รุ่น/เบอร์ตลับลูกปืนด้าน DE',
+  'rp.vs': 'ซีลกันฝุ่น/น้ำแบบ V-ring (V-Seal)',
+  'rp.os': 'ซีลกันน้ำมัน (Oil seal)',
+  'rp.ot': 'อื่นๆ (Other)',
+  'rp.shn': 'เส้นผ่านศูนย์กลางเพลาด้าน NDE (mm)',
+  'rp.shd': 'เส้นผ่านศูนย์กลางเพลาด้าน DE (mm)',
+  'rp.hon': 'เส้นผ่านศูนย์กลางเบ้าตลับลูกปืนด้าน NDE (mm)',
+  'rp.hod': 'เส้นผ่านศูนย์กลางเบ้าตลับลูกปืนด้าน DE (mm)',
+  parts: 'รายการอะไหล่ บรรทัดละ 1 รายการ: ชื่อ | จำนวน | Part No. | ราคา/หน่วย',
+  dev: 'เครื่องมือวัดที่ใช้ เช่น Insulation Tester Fluke 1507 S/N ...',
+  'rm.b': 'หมายเหตุ/อาการก่อนซ่อม',
+  'rm.a': 'หมายเหตุ/คอมเมนต์หลังซ่อม',
+  'sg.t': 'ชื่อผู้ทดสอบ (Tested by)',
+  'sg.i': 'ชื่อผู้ตรวจสอบ (Inspected by)',
+  'sg.p': 'ชื่อผู้อนุมัติ (Approved by)',
+  'sg.td': 'วันที่ทดสอบ',
+  'sg.id': 'วันที่ตรวจสอบ',
+  'sg.pd': 'วันที่อนุมัติ'
+};
+function tip(k){
+  if (!k) return '';
+  let t = WO_TIPS[k];
+  if (!t) {
+    const p = String(k).split('.');
+    if (p.length >= 3) t = WO_TIPS[p.slice(1).join('.')];
+  }
+  if (!t) {
+    const p = String(k).split('.');
+    t = WO_TIPS[p[p.length - 1]];
+  }
+  if (!t) return '';
+  return `<span class="tip-q" tabindex="0" role="button" aria-label="${e(t)}">?</span><span class="tip-b">${e(t)}</span>`;
+}
+
+const shrink = f => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(f); i.onload = () => { const k = Math.min(1, 1280 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .75)); }; i.onerror = no; i.src = u; });
+let WOS = [], W = null;
+const WT = ['MO','MI','YI','CM','CI','WI','RE-W'];
+const OPF = [['vuv','U-V V'],['vvw','V-W V'],['vwu','W-U V'],['iu','I U A'],['iv','I V A'],['iw','I W A'],['nv','NDE V'],['nh','NDE H'],['na','NDE A'],['dv','DE V'],['dh','DE H'],['da','DE A'],['tde','Brg DE °C'],['tnde','Brg NDE °C']];
+const IRK = [['ug','U-G'],['vg','V-G'],['wg','W-G'],['uvwg','U-V-W/G'],['uv','U-V'],['vw','V-W'],['wu','W-U']];
+const WRF = [['ruv','R U-V Ω'],['rvw','R V-W Ω'],['rwu','R W-U Ω'],['luv','L U-V mH'],['lvw','L V-W mH'],['lwu','L W-U mH']];
+const INS = ['Frame','Front/Back End Bracket','Feet / Leg','Grease Inlet','Grease Draining','Fan Cover','Fan Blade','Other (1)','Terminal / Terminal Box','Winding Connection','Space Heater','Coupling','Base Plate','Foundation','Rotor','Other (2)'];
+const RPF = [['rew','Rewinding','sel:,Yes,No'],['bn','Bearing NDE No.'],['bd','Bearing DE No.'],['vs','V-Seal'],['os','Oil seal'],['ot','Other'],['shn','Shaft Ø NDE mm'],['shd','Shaft Ø DE mm'],['hon','Housing Ø NDE mm'],['hod','Housing Ø DE mm']];
+const todayS = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const fi = (k, l, t) => {
+  const v = W.d[k] ?? '';
+  const label = `<span class="tip">${l}${tip(k)}</span>`;
+  if (t === 'area') return `<label>${label}<textarea data-p="${k}" rows="3">${e(v)}</textarea></label>`;
+  if (t && t.startsWith('sel:')) return `<label>${label}<select data-p="${k}">${t.slice(4).split(',').map(o => `<option ${o === v ? 'selected' : ''}>${e(o)}</option>`).join('')}</select></label>`;
+  return `<label>${label}<input data-p="${k}" value="${e(v)}" ${t === 'date' ? 'type="date"' : ''}></label>`;
+};
+const gg = (h, a, k) => `<h3 style="margin:14px 0 6px">${k ? `<span class="tip">${h}${tip(k)}</span>` : h}</h3><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr))">${a}</div>`;
+function wstage(s, t) {
+  return `<div class="card"><h3>${t}</h3>` + [['nl','No-Load'],['ol','On-Load']].map(([x, l]) => gg('ทดสอบ ' + l, fi(`${s}.${x}.date`, 'วันที่', 'date') + OPF.map(([k, lb]) => fi(`${s}.${x}.${k}`, lb)).join(''))).join('')
+    + gg('Insulation Resistance (MΩ)', fi(`${s}.irv`, 'Test volt (Vdc)') + IRK.map(([k, lb]) => fi(`${s}.irc.${k}`, 'Cable ' + lb)).join('') + IRK.map(([k, lb]) => fi(`${s}.irw.${k}`, 'Winding ' + lb)).join('') + fi(`${s}.shv`, 'Heater V') + fi(`${s}.shi`, 'Heater IR'), 'irv')
+    + gg('Winding Resistance / Inductance', WRF.map(([k, lb]) => fi(`${s}.${k}`, lb)).join('')) + '</div>';
+}
+function woList(m) {
+  const L = WOS.filter(x => x.k === m.k).sort((a, b) => (a.d.from || '') < (b.d.from || '') ? 1 : -1);
+  return `<h2>ใบงานซ่อม / Overhaul (Inspection Sheet)</h2><div class="card w"><div class="row" style="margin:6px 0 10px"><button class="btn p" data-wo="${e(m.k)}|">เปิดใบงานใหม่</button></div><table><tr><th>เริ่ม</th><th>ประเภท</th><th>WO No.</th><th>สถานะ</th><th></th></tr>${L.map(x => `<tr><td>${fd(x.d.from)}</td><td>${e(x.ty)}</td><td>${e(x.d.woNo || '-')}</td><td>${x.st === 'closed' ? 'ปิดงาน' : 'เปิดงาน'}</td><td><button class="btn" data-wo="${e(m.k)}|${e(x.id)}">เปิด/แก้ไข</button> <button class="btn" data-wp="${e(x.id)}">พิมพ์</button> <button class="btn" data-wd="${e(x.id)}">PDF</button></td></tr>`).join('') || '<tr><td colspan="5" class="mute">ยังไม่มีใบงาน</td></tr>'}</table></div>`;
+}
+function photoCard() {
+  const n = +W.d.pc || 0, it = [], z = 'width:100%;height:110px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:var(--line)';
+  const full = n >= MAX_WO_PHOTOS;
+  for (let i = 0; i < n; i++) {
+    const pd = (W.pend || []).find(p => p.n === i), sv = PH[W.k + '|wo:' + W.id + ':' + i], cap = e(W.d['cap.' + i] || '');
+    if (pd) it.push(`<div><img data-photo="pending" src="${pd.data}" alt="รูปใหม่" style="${z}"><span class="mute">${cap} (ยังไม่บันทึก)</span><br><button class="btn" type="button" data-wpx="${i}">ลบรูปนี้</button></div>`);
+    else if (sv) it.push(`<div><img data-photo="${e(sv.id)}" alt="รูป ${i + 1}" style="${z}"><span class="mute">${cap}</span></div>`);
+  }
+  return `<div class="card"><h3>รูปประกอบ (กดรูปเพื่อขยาย) — ${n}/${MAX_WO_PHOTOS} รูป</h3>
+  <div class="g" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${it.join('') || '<span class="mute">ยังไม่มีรูป</span>'}</div>
+  ${full
+    ? `<div class="msg" style="margin:8px 0 0;border-left-color:var(--warn)">⚠️ ใส่รูปครบ ${MAX_WO_PHOTOS} รูปแล้ว (สูงสุด ${MAX_WO_PHOTOS} รูป เพื่อให้ PDF 2 หน้าพอดี) — ลบรูปเดิมก่อนถ้าจะเพิ่มใหม่</div>`
+    : `<label class="btn" style="display:inline-block;margin-top:8px">เพิ่มรูป (ถ่ายหรือเลือกจากคลังภาพ)<input type="file" accept="image/*" hidden data-wph></label>`
+  }
+  <p class="mute" style="margin:6px 0 0">${full ? 'ลบรูปเพื่อเพิ่มใหม่ได้ — รูปจะถูกอัปโหลดตอนกด "บันทึกใบงาน"' : 'รูปจะถูกอัปโหลดตอนกด "บันทึกใบงาน"'}</p></div>`;
+}
+function woForm() {
+  const m = byK[W.k] || {};
+  const dept = W.d.dept ?? WO_HEAD_DEFAULTS.dept;
+  const sect = W.d.sect ?? WO_HEAD_DEFAULTS.sect;
+  return `<div class="row"><button class="btn" data-back>‹ กลับ</button></div><h2 style="margin-top:0">ใบงานซ่อม ${e(m.n)} <span class="mute">${e(W.k)}</span></h2>
+  <div class="card"><h3>หัวใบงาน (ปรากฏบนเอกสารพิมพ์/PDF)</h3>
+  <div style="margin-bottom:10px"><img src="${WO_LOGO_SRC}" alt="EGAT" style="height:50px;max-width:100%;display:block"></div>
+  <div class="wo-head">
+    <label><span class="tip">Department${tip('dept')}</span><input data-p="dept" value="${e(dept)}"></label>
+    <label><span class="tip">Section${tip('sect')}</span><input data-p="sect" value="${e(sect)}"></label>
+  </div>
+  <p class="mute" style="margin:8px 0 0">โลโก้ EGAT คงที่ (ไม่สามารถแก้ไขได้) — แก้ไข Department/Section ได้ตามต้องการ</p></div>
+  <div class="card"><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><label>ประเภทงาน<select id="wty">${WT.map(t => `<option ${t === W.ty ? 'selected' : ''}>${t}</option>`).join('')}</select></label><label>สถานะ<select id="wst"><option value="open" ${W.st !== 'closed' ? 'selected' : ''}>เปิดงาน</option><option value="closed" ${W.st === 'closed' ? 'selected' : ''}>ปิดงาน</option></select></label>${fi('jobNo', 'Job No.')}${fi('woNo', 'WO No.')}${fi('idNo', 'ID No.')}${fi('from', 'วันเริ่ม', 'date')}${fi('to', 'ถึงวันที่', 'date')}</div></div>
+  <div class="card"><h3>Nameplate เพิ่มเติม</h3><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${[['freq','Freq Hz'],['pole','Pole'],['sf','SF'],['trise','Temp. rise'],['amb','Amb. temp'],['seal','Seal type/no.'],['inst','Installation','sel:,Horizontal,Vertical'],['conn','Winding connection','sel:,Star,Delta'],['rot','Rotating','sel:,CW,CCW']].map(a => fi('np.' + a[0], a[1], a[2])).join('')}</div><p class="mute">kW, V, A, รอบ, ผู้ผลิต, รุ่น, bearing ดึงจากทะเบียนมอเตอร์ ถ้าไม่ถูกต้องให้แก้ที่ทะเบียนก่อน</p></div>
+  ${wstage('b', 'ก่อนซ่อม (Before)')}
+  <div class="card"><h3>ตรวจสภาพ (Inspection)</h3><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${INS.map((n, i) => fi('i.' + i, n, 'sel:,ปกติ,ผิดปกติ')).join('')}</div>${fi('rm.b', 'Remarks (ก่อนซ่อม)', 'area')}</div>
+  ${wstage('a', 'หลังซ่อม (After)')}
+  <div class="card"><h3>งานเปลี่ยน / ซ่อม</h3><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">${RPF.map(([k, l, t]) => fi('rp.' + k, l, t)).join('')}</div>
+  <label><span class="tip">รายการอะไหล่ (บรรทัดละ 1 รายการ: ชื่อ | จำนวน | Part No. | ราคา/หน่วย)${tip('parts')}</span><textarea data-p="parts" rows="4" placeholder="Bearing DE 6313ZZ | 1 EA | |">${e(W.d.parts || '')}</textarea></label>
+  ${fi('dev', 'เครื่องมือวัด (เช่น Insulation Tester: Fluke 1507 S/N ...)', 'area')}${fi('rm.a', 'Remarks / Comment (หลังซ่อม)', 'area')}</div>
+  <div class="card"><h3>ผู้ลงนาม</h3><div class="g" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">${[['t', 'Tested by'], ['i', 'Inspected by'], ['p', 'Approved by']].map(([k, l]) => `<div>${fi('sg.' + k, l)}${fi('sg.' + k + 'd', l + ' วันที่', 'date')}<label>ลายเซ็น (เซ็นบนหน้าจอ)</label><canvas data-pad="sg.${k}.img" width="300" height="100" style="width:100%;max-width:300px;height:100px;border:1px solid var(--line);border-radius:6px;background:#fff;touch-action:none"></canvas><button class="btn" type="button" data-padx="sg.${k}.img" style="margin-top:4px">ล้างลายเซ็น</button> <label class="btn" style="margin-top:4px">เพิ่มไฟล์ลายเซ็น<input type="file" accept="image/*" hidden data-sgf="sg.${k}.img"></label></div>`).join('')}</div></div>
+  ${photoCard()}
+  <div class="row"><button class="btn p" id="wsave">บันทึกใบงานลง Google Sheet</button></div>
+  <div class="card noprint"><h3>พิมพ์ / ดาวน์โหลดเอกสาร</h3><p class="mute" id="wnote" style="margin:0 0 8px"></p><div class="row" style="margin:0"><button class="btn" type="button" data-wp="${e(W.id)}" data-needsave disabled>ดูตัวอย่าง / พิมพ์</button><button class="btn" type="button" data-wd="${e(W.id)}" data-needsave disabled>ดาวน์โหลด PDF</button></div></div>`;
+}
+function peek() {
+  const d = { ...W.d };
+  document.querySelectorAll('[data-p]').forEach(i => { const v = i.value.trim(); if (v) d[i.dataset.p] = v; else delete d[i.dataset.p]; });
+  return { ty: $('#wty').value, st: $('#wst').value, d };
+}
+function collect() { const p = peek(); W.d = p.d; W.ty = p.ty; W.st = p.st; return W; }
+const canon = x => JSON.stringify([x.ty, x.st, Object.keys(x.d).sort().map(k => [k, String(x.d[k])])]);
+function woClean() { const o = WOS.find(x => x.id === W.id); return !!o && !o._q && !(W.pend || []).length && canon(peek()) === canon(o); }
+function updWoBtns() {
+  if (R !== 'wo') return;
+  const ok = woClean();
+  document.querySelectorAll('[data-needsave]').forEach(b => { b.disabled = !ok; });
+  const n = $('#wnote'); if (n) n.textContent = ok ? 'บันทึกลง Google Sheet แล้ว พิมพ์หรือดาวน์โหลดได้' : 'ปุ่มนี้ใช้ได้หลังกด "บันทึกใบงานลง Google Sheet" (ถ้ามีการแก้ไขหลังบันทึก ต้องบันทึกใหม่อีกครั้ง)';
+}
+function initPads() {
+  document.querySelectorAll('canvas[data-pad]').forEach(c => {
+    const k = c.dataset.pad, x = c.getContext('2d'); if (!x) return;
+    x.lineWidth = 2; x.lineCap = 'round'; x.strokeStyle = '#000';
+    const src = W && W.d && W.d[k];
+    if (/^data:image\/(png|jpeg);base64,/.test(src || '')) { const i = new Image(); i.onload = () => { const k2 = Math.min(c.width / i.width, c.height / i.height), w2 = i.width * k2, h2 = i.height * k2; x.drawImage(i, (c.width - w2) / 2, (c.height - h2) / 2, w2, h2); }; i.src = src; }
+    let dn = 0; const pt = ev => { const r = c.getBoundingClientRect(); return [(ev.clientX - r.left) * c.width / r.width, (ev.clientY - r.top) * c.height / r.height]; };
+    c.onpointerdown = ev => { dn = 1; c.setPointerCapture(ev.pointerId); const [a, b] = pt(ev); x.beginPath(); x.moveTo(a, b); x.lineTo(a + .1, b + .1); x.stroke(); ev.preventDefault(); };
+    c.onpointermove = ev => { if (!dn) return; const [a, b] = pt(ev); x.lineTo(a, b); x.stroke(); };
+    const end = () => { if (!dn) return; dn = 0; W.d = { ...W.d, [k]: c.toDataURL('image/png') }; updWoBtns(); };
+    c.onpointerup = end; c.onpointercancel = end;
+  });
+}
+
+async function pdfOf(w) {
+  if (!window.html2canvas || !window.jspdf) { await dlg('สร้าง PDF ไม่ได้', 'โหลดตัวสร้าง PDF ไม่สำเร็จ (ต้องมีอินเทอร์เน็ต) ลองรีเฟรชหน้า', { cancel: 0 }); return; }
+  const keep = W; W = w; const html = woPrint(); W = keep;
+
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#000';
+  host.innerHTML = html;
+  document.body.appendChild(host);
+  host.querySelectorAll('.noprint').forEach(x => x.remove());
+
+  try {
+    await Promise.all([...host.querySelectorAll('img')].map(async i => {
+      const id = i.dataset.photo;
+      if (id) { PC[id] = PC[id] || gs('getPhoto', id); i.src = await PC[id]; }
+      await i.decode().catch(() => {});
+    }));
+
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
+    const pageW = 210, pageH = 297;
+
+    const pv = host.querySelector('.pv');
+    if (!pv) { await dlg('สร้าง PDF ไม่ได้', 'ไม่พบเนื้อหาใบงาน', { cancel: 0 }); return; }
+    const blocks = [...pv.children];
+
+    for (let pi = 0; pi < blocks.length; pi++) {
+      const block = blocks[pi];
+
+      const wrap = document.createElement('div');
+      wrap.className = 'pv';
+      wrap.style.cssText = 'position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#000;padding:14px';
+      wrap.appendChild(block.cloneNode(true));
+      document.body.appendChild(wrap);
+
+      wrap.querySelectorAll('.pb').forEach(el => el.classList.remove('pb'));
+      wrap.querySelectorAll('th').forEach(th => { th.style.background = '#e3f5f4'; th.style.color = '#0f292e'; });
+      wrap.querySelectorAll('td').forEach(td => { td.style.background = '#fff'; td.style.color = '#000'; });
+      wrap.querySelectorAll('.pf').forEach(pf => { pf.style.display='grid'; pf.style.gridTemplateColumns='repeat(3,1fr)'; pf.style.gap='4px'; });
+      wrap.querySelectorAll('.pf img').forEach(im => { im.style.width='100%'; im.style.aspectRatio='4/3'; im.style.objectFit='cover'; im.style.display='block'; im.style.border='1px solid #000'; });
+
+      await Promise.all([...wrap.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+
+      const canvas = await html2canvas(wrap, {
+        scale: 2, backgroundColor: '#fff', useCORS: true, windowWidth: 794,
+        onclone: (doc) => {
+          doc.querySelectorAll('.pb').forEach(el => el.classList.remove('pb'));
+          doc.querySelectorAll('th').forEach(th => { th.style.background = '#e3f5f4'; th.style.color = '#0f292e'; });
+          doc.querySelectorAll('td').forEach(td => { td.style.background = '#fff'; td.style.color = '#000'; });
+          doc.querySelectorAll('.pf').forEach(pf => { pf.style.display='grid'; pf.style.gridTemplateColumns='repeat(3,1fr)'; pf.style.gap='4px'; });
+          doc.querySelectorAll('.pf img').forEach(im => { im.style.width='100%'; im.style.aspectRatio='4/3'; im.style.objectFit='cover'; im.style.display='block'; im.style.border='1px solid #000'; });
+        }
+      });
+
+      const wmm = pageW;
+      const rawH = canvas.height * wmm / canvas.width;
+      const scale = rawH > pageH ? pageH / rawH : 1;
+      const drawW = wmm * scale;
+      const drawH = rawH * scale;
+
+      if (pi > 0) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, drawW, drawH);
+
+      wrap.remove();
+    }
+
+    pdf.save(`InspectionSheet_${w.k}_${w.d.woNo || w.id}.pdf`.replace(/[^\w.\-]+/g, '_'));
+  } catch (x) { await dlg('สร้าง PDF ไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+  finally { host.remove(); }
+}
+['input', 'change'].forEach(t => document.addEventListener(t, () => updWoBtns()));
+const wrec = () => ({ id: W.id, k: W.k, ty: W.ty, st: W.st, d: JSON.parse(JSON.stringify(W.d)) });
+async function woSave() {
+  collect();
+  const np = W.pend.length;
+  if (!await dlg('ยืนยันการบันทึกใบงาน', `${e(byK[W.k].n)}<br>ประเภท ${e(W.ty)} · ${W.st === 'closed' ? 'ปิดงาน' : 'เปิดงาน'}${np ? `<br>รูปใหม่ ${np} รูป` : ''}`)) return;
+  try {
+    let st = 'ok';
+    while (W.pend.length) {
+      const p = W.pend[0];
+      if (await send('savePhoto', [{ k: W.k, t: 'wo:' + W.id + ':' + p.n, data: p.data, lat: null, lng: null }]) === 'queued') st = 'queued';
+      W.pend.shift();
+    }
+    if (await send('saveWO', [wrec()]) === 'queued') st = 'queued';
+    const rec = wrec(); if (st === 'queued') rec._q = 1;
+    const i = WOS.findIndex(x => x.id === W.id); if (i < 0) WOS.push(rec); else WOS[i] = rec;
+    await dlg('บันทึกแล้ว', st === 'queued' ? 'ไม่มีสัญญาณ เก็บไว้ในเครื่องแล้ว ปุ่มพิมพ์/ดาวน์โหลดจะใช้ได้เมื่อส่งลง Google Sheet สำเร็จ' : 'บันทึกใบงานลง Google Sheet เรียบร้อย', { cancel: 0 });
+    if (st === 'ok') await load(); draw();
+  } catch (x) { await dlg('บันทึกไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+}
+const sigImg = s => /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(s || '') ? `<img src="${s}" style="height:42px;display:block" alt="">` : '<br><br>';
+function woPrint() {
+  const w = W, m = byK[w.k] || {}, d = w.d, V = k => d[k] === undefined || d[k] === '' ? '-' : e(d[k]), x = v => v == null || v === '' ? '-' : e(v);
+  const T = (r, c = '') => `<table class="${c}">${r}</table>`, tr = a => `<tr>${a.join('')}</tr>`, th = s => `<th>${s}</th>`, td = s => `<td>${s}</td>`;
+  const hDept = (d.dept && String(d.dept).trim()) || WO_HEAD_DEFAULTS.dept;
+  const hSect = (d.sect && String(d.sect).trim()) || WO_HEAD_DEFAULTS.sect;
+  const hd = pg => `<table><tr><td rowspan="3" style="width:28%"><img class="wo-logo" src="${WO_LOGO_SRC}" alt="EGAT" crossorigin="anonymous">Department: ${e(hDept)}<br>Section: ${e(hSect)}</td><td rowspan="3" style="text-align:center"><b>INSPECTION SHEET</b><br>3-PHASE LOW VOLTAGE MOTOR<br>${pg === 1 ? 'BEFORE' : 'AFTER'} OVERHAUL</td><td>Date ${fd(d.from)} To ${fd(d.to)}</td></tr><tr><td>Job ${V('jobNo')} · ID ${V('idNo')}<br>WO ${V('woNo')}</td></tr><tr><td>Type: ${WT.map(t => (w.ty === t ? '☑ ' : '☐ ') + t).join(' ')}<br>Page ${pg}/2</td></tr></table>`;
+  const NP = [['KKS',m.k],['Equipment',m.n],['Location',m.loc],['Power kW',m.kw],['Volt',m.v],['Current A',m.a],['Freq Hz',d['np.freq']],['Speed rpm',m.rpm],['Pole',d['np.pole']],['Manufacturer',m.ven],['Model',m.mod],['Frame',m.fr],['Insul. class',m.ins],['IP',m.ip],['PF',m.pf],['SF',d['np.sf']],['Serial No.',m.sn],['Amb. temp',d['np.amb']],['Temp. rise',d['np.trise']],['NDE Brg',m.bnd],['DE Brg',m.bde],['Seal',d['np.seal']],['Installation',d['np.inst']],['Connection',d['np.conn']],['Rotation',d['np.rot']]];
+  const npT = T(Array.from({ length: Math.ceil(NP.length / 3) }, (_, r) => tr(NP.slice(r * 3, r * 3 + 3).map(([l, v]) => td(`<b>${l}</b>: ${x(v)}`)))).join(''));
+  const op = s => `<div class="w">${T(tr([th('Test'), th('Date'), ...OPF.map(([, l]) => th(l))]) + [['nl','No-Load'],['ol','On-Load']].map(([t, l]) => tr([td(l), td(V(`${s}.${t}.date`)), ...OPF.map(([k]) => td(V(`${s}.${t}.${k}`)))])).join(''), 'sm')}</div>`;
+  const ir = s => T(tr([th('MΩ @ ' + V(s + '.irv') + ' Vdc'), th('Cable'), th('Winding')]) + IRK.map(([k, l]) => tr([td(l), td(V(`${s}.irc.${k}`)), td(V(`${s}.irw.${k}`))])).join('') + tr([td('Space heater'), td('V: ' + V(s + '.shv')), td('IR: ' + V(s + '.shi'))]));
+  const wr = s => T(tr([th(''), th('U-V'), th('V-W'), th('W-U')]) + tr([td('Resistance (Ω)'), td(V(s + '.ruv')), td(V(s + '.rvw')), td(V(s + '.rwu'))]) + tr([td('Inductance (mH)'), td(V(s + '.luv')), td(V(s + '.lvw')), td(V(s + '.lwu'))]));
+  const chk = i => d['i.' + i] === 'ปกติ' ? '☑ Normal ☐ Abnormal' : d['i.' + i] === 'ผิดปกติ' ? '☐ Normal ☑ Abnormal' : '☐ Normal ☐ Abnormal';
+  const insT = T(Array.from({ length: 8 }, (_, r) => tr([r, r + 8].flatMap(i => [td(INS[i]), td(chk(i))]))).join(''));
+  const rp = k => V('rp.' + k);
+  const rpT = T(tr([td('Rewinding: ' + rp('rew')), td('Bearing NDE: ' + rp('bn')), td('Bearing DE: ' + rp('bd')), td(`V-Seal: ${rp('vs')} · Oil seal: ${rp('os')} · Other: ${rp('ot')}`)]) + tr([td(`Shaft Ø NDE/DE: ${rp('shn')} / ${rp('shd')} mm`), td(`Housing Ø NDE/DE: ${rp('hon')} / ${rp('hod')} mm`), td(''), td('')]));
+  const pts = T(tr([th('No'), th('รายการ'), th('จำนวน'), th('Part No.'), th('ราคา/หน่วย')]) + (d.parts || '').split('\n').filter(l => l.trim()).map((l, i) => tr([td(i + 1), ...l.split('|').map(c => td(e(c.trim())))])).join(''));
+  const sg = T(tr([['t','Tested by'],['i','Inspected by'],['p','Approved by']].map(([k, l]) => td(`${sigImg(d['sg.' + k + '.img'])}${l}<br><b>${V('sg.' + k)}</b><br>Date ${fd(d['sg.' + k + 'd'])}`))));
+  const n = Math.min(+d.pc || 0, MAX_WO_PHOTOS), pf = Array.from({ length: n }, (_, i) => i).filter(i => PH[w.k + '|wo:' + w.id + ':' + i]).map(i => `<figure><img data-photo="${e(PH[w.k + '|wo:' + w.id + ':' + i].id)}" style="width:100%" alt=""><figcaption>${e(d['cap.' + i] || '')}</figcaption></figure>`).join('');
+  return `<div class="row noprint"><button class="btn" data-back>‹ กลับ</button><button class="btn p" id="doprint">พิมพ์</button><button class="btn" data-wd="${e(w.id)}">ดาวน์โหลด PDF</button></div>
+  <div class="pv"><div class="pb">${hd(1)}<b>EQUIPMENT NAMEPLATE DESCRIPTION</b>${npT}<b>1. OPERATION TEST (BEFORE)</b>${op('b')}<b>2. ELECTRICAL MEASURING AND TEST</b><div class="g2">${ir('b')}${wr('b')}</div><b>3. INSPECTION</b>${insT}<b>Remarks:</b><p>${V('rm.b')}</p>${sg}<small>ISO FM01/E45S001</small></div>
+  <div>${hd(2)}<b>4. ELECTRICAL MEASURING AND TEST (AFTER)</b><div class="g2">${ir('a')}${wr('a')}</div><b>5. OPERATION TEST (AFTER)</b>${op('a')}<b>Measuring device:</b><p>${V('dev')}</p><b>Replacement and Repair Relevant Data</b>${rpT}<b>SPARE PART</b>${pts}<b>Remarks / Comment:</b><p>${V('rm.a')}</p><div class="pf">${pf}</div>${sg}<small>ISO FM01/E45S001</small></div></div>`;
+}
+document.addEventListener('click', async ev => {
+  if (ev.target.closest('[data-logout]')) {
+    if (await dlg('ออกจากระบบ', 'ต้องการออกจากระบบหรือไม่ (ข้อมูลที่ค้างส่งในเครื่องจะยังอยู่ และส่งต่อได้หลังเข้าสู่ระบบใหม่)')) { localStorage.removeItem('pm_token'); localStorage.removeItem('pm_role'); location.reload(); }
+    return;
+  }
+  const wb = ev.target.closest('[data-wo]');
+  if (wb) {
+    const [k, id] = wb.dataset.wo.split('|');
+    if (id) { W = JSON.parse(JSON.stringify(WOS.find(x => x.id === id))); W.saved = 1; W.pend = []; }
+    else {
+      const t = await dlg('เปิดใบงานใหม่', `<label>ประเภทงาน<select id="nty">${WT.map(x => `<option>${x}</option>`).join('')}</select></label>`, { ok: 'เปิดใบงาน', get: d => d.querySelector('#nty').value });
+      if (!t) return; W = { id: 'WO' + Date.now().toString(36), k, ty: t, st: 'open', d: { from: todayS() }, pend: [] };
+    }
+    stk.push(R); R = 'wo'; window.scrollTo(0, 0); draw(); return;
+  }
+  const wp = ev.target.closest('[data-wp]');
+  if (wp) {
+    if (R === 'wo') collect(); else { W = JSON.parse(JSON.stringify(WOS.find(y => y.id === wp.dataset.wp))); W.saved = 1; W.pend = []; }
+    stk.push(R); R = 'pr'; window.scrollTo(0, 0); draw(); return;
+  }
+  const wd = ev.target.closest('[data-wd]');
+  if (wd) { if (R === 'wo') collect(); pdfOf(R === 'wo' || R === 'pr' ? W : WOS.find(y => y.id === wd.dataset.wd)); return; }
+  const px = ev.target.closest('[data-padx]');
+  if (px) { collect(); const d = { ...W.d }; delete d[px.dataset.padx]; W.d = d; draw(); return; }
+  const wx = ev.target.closest('[data-wpx]');
+  if (wx) { collect(); const n = +wx.dataset.wpx; W.pend = W.pend.filter(p => p.n !== n); const d = { ...W.d }; delete d['cap.' + n]; W.d = d; draw(); return; }
+  if (ev.target.closest('#wsave')) woSave();
+  if (ev.target.closest('#doprint')) window.print();
+});
+const fitImg = (f, mw, mh) => new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(f); i.onload = () => { const k = Math.min(mw / i.width, mh / i.height, 1), c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .8)); }; i.onerror = no; i.src = u; });
+document.addEventListener('change', async ev => {
+  const t = ev.target; if (!t.matches('[data-sgf]')) return;
+  const f = t.files[0]; if (!f) return; let data;
+  try { data = await fitImg(f, 360, 120); } catch (x) { await dlg('อ่านไฟล์ไม่ได้', 'เลือกไฟล์รูปลายเซ็น (JPG/PNG)', { cancel: 0 }); return; }
+  const key = t.dataset.sgf; t.value = ''; collect(); W.d = { ...W.d, [key]: data }; draw();
+});
+document.addEventListener('change', async ev => {
+  const t = ev.target; if (!t.matches('[data-wph]')) return;
+  const f = t.files[0]; if (!f) return;
+  if ((+W.d.pc || 0) >= MAX_WO_PHOTOS) {
+    await dlg('ใส่รูปครบแล้ว', `ใส่รูปได้สูงสุด ${MAX_WO_PHOTOS} รูปต่อใบงาน (เพื่อให้ PDF 2 หน้าพอดี)<br>ลบรูปเดิมก่อนถ้าจะเพิ่มใหม่`, { cancel: 0 });
+    t.value = '';
+    return;
+  }
+  let data; try { data = await shrink(f); } catch (x) { await dlg('อ่านรูปไม่ได้', 'ลองใหม่อีกครั้ง', { cancel: 0 }); return; }
+  const cap = await dlg('คำอธิบายรูป', `<img src="${data}" style="width:100%;border-radius:8px"><label>คำอธิบาย<input id="cp"></label>`, { get: d => d.querySelector('#cp').value.trim() });
+  t.value = ''; if (cap === false) return;
+  collect(); const n = +W.d.pc || 0;
+  W.pend.push({ n, data }); W.d = { ...W.d, pc: n + 1 }; if (cap) W.d['cap.' + n] = cap;
+  draw();
+});
+
+// ============================================================
+// ==================== BI DASHBOARD MODULE ===================
+// ============================================================
+const BI_TABS = [
+  ['overview','ภาพรวม'],
+  ['trends','แนวโน้ม'],
+  ['compare','เปรียบเทียบ'],
+  ['maint','ซ่อมบำรุง'],
+  ['quality','คุณภาพข้อมูล']
+];
+let BI_TAB = 'overview';
+const BI_PICK = new Set();
+let BI_METRIC = 'vib';
+let BI_CACHE = null;
+
+function biInvalidate(){ BI_CACHE = null; }
+
+const biFdShort = d => d ? new Date(d + 'T00:00').toLocaleDateString('th-TH', { day:'numeric', month:'short' }) : '-';
+const biPct = (a,b) => b ? Math.round(a/b*100) : 0;
+function biNum(v, d){
+  if (v == null || isNaN(v)) return '-';
+  if (d != null) return (Math.round(v * Math.pow(10,d)) / Math.pow(10,d)).toString();
+  const a = Math.abs(v);
+  if (a >= 100) return Math.round(v).toString();
+  return (Math.round(v * 10) / 10).toString();
+}
+const biPctStr = v => v == null || isNaN(v) ? '-' : Math.round(v) + '%';
+
+function biData(){
+  if (BI_CACHE) return BI_CACHE;
+  const yr = new Date().getFullYear() + '';
+  const L = M.map(m => ({ m, r: last[m.k] || null }));
+  const state = { ok:0, warn:0, bad:0, none:0 };
+  L.forEach(x => {
+    if (!x.r) state.none++;
+    else if (x.r.lvl === 2) state.bad++;
+    else if (x.r.lvl === 1) state.warn++;
+    else state.ok++;
+  });
+  const inMonth = (m, y, mo) => (by[m.k] || []).filter(r => r.d.slice(0,4) === y && +r.d.slice(5,7) === mo);
+  const monthCnt = Array.from({length:12}, (_, i) => M.filter(m => inMonth(m, yr, i+1).length).length);
+  const repeatBad = L.filter(x => (by[x.m.k] || []).filter(r => r.lvl >= 1).length >= 2)
+    .sort((a,b) => {
+      const ca = (by[a.m.k]||[]).filter(r => r.lvl >= 1).length;
+      const cb = (by[b.m.k]||[]).filter(r => r.lvl >= 1).length;
+      return cb - ca;
+    }).slice(0, 10);
+  const riskScore = x => (x.r ? x.r.lvl * 10 : 0) + (by[x.m.k]||[]).filter(r => r.lvl >= 1).length;
+  const topRisk = [...L].filter(x => x.r && x.r.lvl > 0)
+    .sort((a,b) => riskScore(b) - riskScore(a)).slice(0, 10);
+  const maintByMonth = Array.from({length:12}, () => 0);
+  const maintByType = {};
+  let downH = 0;
+  MS.forEach(x => {
+    if (x.d && x.d.slice(0,4) === yr) {
+      const mo = +x.d.slice(5,7);
+      if (mo >= 1 && mo <= 12) maintByMonth[mo-1]++;
+    }
+    maintByType[x.t] = (maintByType[x.t] || 0) + 1;
+    downH += (+x.h || 0);
+  });
+  const maintByMotor = {};
+  MS.forEach(x => { maintByMotor[x.k] = (maintByMotor[x.k] || 0) + 1; });
+  const topMaint = Object.entries(maintByMotor).map(([k,c]) => ({m: byK[k], c}))
+    .filter(x => x.m).sort((a,b) => b.c - a.c).slice(0, 10);
+  const byLoc = {};
+  ALL.forEach(m => {
+    const k = m.loc || '(ไม่ระบุ)';
+    byLoc[k] = byLoc[k] || { total:0, full:0, never:0 };
+    byLoc[k].total++;
+    if (comp(m) === 100) byLoc[k].full++;
+    if (!last[m.k]) byLoc[k].never++;
+  });
+  const locArr = Object.entries(byLoc).map(([k,v]) => ({ loc:k, ...v })).sort((a,b) => b.total - a.total);
+  const incomplete = ALL.filter(m => comp(m) < 100).sort((a,b) => comp(a) - comp(b));
+  const neverChecked = M.filter(m => !last[m.k]);
+
+  BI_CACHE = { yr, L, state, monthCnt, topRisk, repeatBad,
+    maintByMonth, maintByType, downH, topMaint, locArr, incomplete, neverChecked };
+  return BI_CACHE;
+}
+
+function biBarChart(data, opts = {}){
+  const w = opts.w || 320, h = opts.h || 150, pad = 26;
+  const max = Math.max(1, ...data.map(d => d.v));
+  const n = Math.max(1, data.length);
+  const slot = (w - pad*2) / n;
+  const bw = slot * 0.62;
+  const gap = slot * 0.38;
+  const bars = data.map((d, i) => {
+    const x = pad + i * slot + gap/2;
+    const bh = (d.v / max) * (h - pad - 20);
+    const y = h - pad - bh;
+    const lx = (x + bw/2).toFixed(1), ly = (h - 10).toFixed(1);
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" fill="${d.c || 'var(--acc)'}" rx="3"><title>${e(d.l)}: ${biNum(d.v)}</title></rect>
+      ${d.v > 0 ? `<text x="${lx}" y="${(y - 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="600" fill="var(--ink)">${biNum(d.v)}</text>` : ''}
+      <text x="${lx}" y="${ly}" text-anchor="middle" font-size="9">${e(d.l)}</text>`;
+  }).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" class="bi-svg" role="img"><line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="var(--line)"/>${bars}</svg>`;
+}
+
+function biBarH(data, opts = {}){
+  const max = Math.max(1, ...data.map(d => d.v));
+  return `<div style="display:flex;flex-direction:column;gap:10px">${data.map(d => `
+    <div style="display:grid;grid-template-columns:minmax(110px,42%) 1fr auto;gap:10px;align-items:center">
+      <span style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${e(d.l)}">${e(d.l)}</span>
+      <div class="bar" style="height:12px"><i style="width:${d.v/max*100}%;background:${d.c || 'linear-gradient(90deg,var(--acc),var(--acc2))'}"></i></div>
+      <b style="font-size:12.5px;min-width:34px;text-align:right;font-variant-numeric:tabular-nums">${biNum(d.v)}</b>
+    </div>`).join('') || '<div class="bi-empty">ไม่มีข้อมูล</div>'}</div>`;
+}
+
+function biDonut(items, opts = {}){
+  const total = items.reduce((s,x) => s + x.v, 0) || 1;
+  const r = 50, c = 2 * Math.PI * r;
+  let acc = 0;
+  const segs = items.map(it => {
+    const len = (it.v / total) * c;
+    const s = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${it.c}" stroke-width="16"
+      stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}"
+      stroke-dashoffset="${-acc.toFixed(2)}" transform="rotate(-90 60 60)"><title>${it.l}: ${it.v}</title></circle>`;
+    acc += len;
+    return s;
+  }).join('');
+  return `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+    <svg viewBox="0 0 120 120" style="width:130px;height:130px;flex-shrink:0">
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--acc-soft)" stroke-width="16"/>
+      ${segs}
+      <text x="60" y="58" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">${total}</text>
+      <text x="60" y="72" text-anchor="middle" font-size="9" fill="var(--mute)">${opts.center || ''}</text>
+    </svg>
+    <div style="flex:1;min-width:140px">
+      ${items.map(it => `<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px">
+        <span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:${it.c};vertical-align:middle"></i>${it.l}</span>
+        <b>${it.v} <span class="mute" style="font-weight:400">(${biPct(it.v, total)}%)</span></b>
+      </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+function biLineChart(series, opts = {}){
+  const w = opts.w || 620, h = opts.h || 240, padL = 40, padR = 16, padT = 16, padB = 30;
+  const allPts = series.flatMap(s => s.points);
+  if (!allPts.length) return `<div class="bi-empty">ยังไม่มีข้อมูล</div>`;
+  const xs = allPts.map(p => +new Date(p.x));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const ys = allPts.map(p => p.y).filter(v => v != null);
+  const yMax = Math.max(1, ...ys) * 1.1;
+  const X = v => padL + (v - x0) / Math.max(1, x1 - x0) * (w - padL - padR);
+  const Y = v => h - padB - (v / yMax) * (h - padT - padB);
+  let grid = '';
+  for (let i = 0; i <= 4; i++) {
+    const gy = padT + i * (h - padT - padB) / 4;
+    const val = yMax * (4 - i) / 4;
+    grid += `<line x1="${padL}" y1="${gy}" x2="${w-padR}" y2="${gy}" stroke="var(--line)" stroke-width="1" opacity="0.6"/>
+      <text x="${padL-4}" y="${gy+3}" text-anchor="end" font-size="8">${biNum(val)}</text>`;
+  }
+  let thr = '';
+  if (opts.warn != null) {
+    const wy = Y(opts.warn);
+    thr += `<line x1="${padL}" y1="${wy}" x2="${w-padR}" y2="${wy}" stroke="var(--warn)" stroke-dasharray="4 3" stroke-width="1"/>
+      <text x="${w-padR}" y="${wy-3}" text-anchor="end" font-size="8" fill="var(--warn)">เฝ้าระวัง ${biNum(opts.warn)}</text>`;
+  }
+  if (opts.alarm != null) {
+    const ay = Y(opts.alarm);
+    thr += `<line x1="${padL}" y1="${ay}" x2="${w-padR}" y2="${ay}" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1"/>
+      <text x="${w-padR}" y="${ay-3}" text-anchor="end" font-size="8" fill="var(--bad)">เกินเกณฑ์ ${biNum(opts.alarm)}</text>`;
+  }
+  const paths = series.map(s => {
+    const pts = s.points.filter(p => p.y != null).sort((a,b) => +new Date(a.x) - +new Date(b.x));
+    if (!pts.length) return '';
+    const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(+new Date(p.x)).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
+    const dots = pts.map(p => `<circle cx="${X(+new Date(p.x)).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3" fill="${s.color}"><title>${biFdShort(p.x)}: ${biNum(p.y)}</title></circle>`).join('');
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>${dots}`;
+  }).join('');
+  const xlabels = `<text x="${padL}" y="${h-8}" font-size="8" text-anchor="start">${biFdShort(new Date(x0).toISOString().slice(0,10))}</text>
+    <text x="${w-padR}" y="${h-8}" font-size="8" text-anchor="end">${biFdShort(new Date(x1).toISOString().slice(0,10))}</text>`;
+  const legend = series.length > 1 ? `<div class="bi-legend">${series.map(s => `<span><i style="background:${s.color}"></i>${e(s.name)}</span>`).join('')}</div>` : '';
+  return `<svg viewBox="0 0 ${w} ${h}" class="bi-svg" role="img">${grid}${thr}${paths}${xlabels}</svg>${legend}`;
+}
+
+function biTabOverview(){
+  const d = biData();
+  const kpi = `
+    <div class="bi-kpi">
+      <div><b>${ALL.length}</b><span>มอเตอร์ทั้งหมด</span></div>
+      <div class="acc2"><b>${M.length}</b><span>ในแผน PM</span></div>
+      <div class="ok"><b>${d.state.ok}</b><span>ปกติ</span></div>
+      <div class="warn"><b>${d.state.warn}</b><span>เฝ้าระวัง</span></div>
+      <div class="bad"><b>${d.state.bad}</b><span>เกินเกณฑ์</span></div>
+      <div><b>${d.state.none}</b><span>ยังไม่เคยตรวจ</span></div>
+    </div>`;
+  const monthData = d.monthCnt.map((v, i) => ({
+    l: MN[i], v,
+    c: v >= M.length ? 'var(--ok)' : v > 0 ? 'var(--acc)' : 'var(--line)'
+  }));
+  const donut = biDonut([
+    { l:'ปกติ', v:d.state.ok, c:'var(--ok)' },
+    { l:'เฝ้าระวัง', v:d.state.warn, c:'var(--warn)' },
+    { l:'เกินเกณฑ์', v:d.state.bad, c:'var(--bad)' },
+    { l:'ไม่เคยตรวจ', v:d.state.none, c:'var(--mute)' }
+  ], { center:'ตัว' });
+  const topRows = d.topRisk.map(x => `<tr data-go="${e(x.m.k)}">
+    <td>${e(x.m.k)}</td><td>${e(x.m.n)}</td>
+    <td>${x.r ? chip(x.r.lvl) : ''}</td>
+    <td class="bi-num">${x.r ? biNum(x.r.vm) : '-'}</td>
+    <td class="bi-num">${x.r ? biNum(x.r.bm) : '-'}</td>
+    <td class="bi-num">${(by[x.m.k]||[]).filter(r => r.lvl >= 1).length}</td>
+  </tr>`).join('') || '<tr><td colspan="6" class="mute">ไม่มีมอเตอร์ที่ต้องติดตาม</td></tr>';
+  const repeatRows = d.repeatBad.map(x => {
+    const h = by[x.m.k] || [];
+    const cnt = h.filter(r => r.lvl >= 1).length;
+    const lastBad = [...h].reverse().find(r => r.lvl >= 1);
+    return `<tr data-go="${e(x.m.k)}">
+      <td>${e(x.m.k)}</td><td>${e(x.m.n)}</td>
+      <td class="bi-num">${cnt} ครั้ง</td>
+      <td>${lastBad ? fd(lastBad.d) : '-'}</td>
+      <td>${lastBad ? e(lastBad.why.join(', ')) : '-'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5" class="mute">ไม่มีมอเตอร์ที่เกินเกณฑ์ซ้ำ</td></tr>';
+  return `
+    ${kpi}
+    <div class="bi-grid two">
+      <div class="bi-card"><h3>Compliance การตรวจรายเดือน (ปี ${+d.yr + 543})</h3>${biBarChart(monthData, { w: 340, h: 150 })}</div>
+      <div class="bi-card"><h3>สัดส่วนสถานะล่าสุด</h3>${donut}</div>
+    </div>
+    <div class="bi-grid two">
+      <div class="bi-card"><h3>Top 10 มอเตอร์เสี่ยง</h3>
+        <div class="w bi-scroll"><table class="bi-tbl"><thead><tr><th>KKS</th><th>ชื่อ</th><th></th><th class="bi-num">Vib</th><th class="bi-num">Bearing</th><th class="bi-num">ครั้งเกิน</th></tr></thead><tbody>${topRows}</tbody></table></div>
+      </div>
+      <div class="bi-card"><h3>เกินเกณฑ์ซ้ำ (≥2 ครั้ง)</h3>
+        <div class="w bi-scroll"><table class="bi-tbl"><thead><tr><th>KKS</th><th>ชื่อ</th><th class="bi-num">รวม</th><th>ล่าสุด</th><th>สาเหตุ</th></tr></thead><tbody>${repeatRows}</tbody></table></div>
+      </div>
+    </div>`;
+}
+
+const BI_METRICS = [
+  ['vib', 'Vibration (mm/s)', 'vm', 'vib'],
+  ['bear', 'Bearing temp (°C)', 'bm', 'bear'],
+  ['wind', 'Winding temp (°C)', 'wm', 'wind'],
+  ['ir', 'IR temp (°C)', 'irm', 'ir'],
+  ['load', 'Load %', 'load', 'load'],
+  ['im', 'กระแส (A)', 'im', null]
+];
+
+function biTabTrends(){
+  const mets = BI_METRICS;
+  if (!BI_PICK.size) {
+    const d = biData();
+    d.topRisk.slice(0, 3).forEach(x => BI_PICK.add(x.m.k));
+  }
+  const cur = mets.find(x => x[0] === BI_METRIC) || mets[0];
+  const pickButtons = M.slice(0, 40).map(m => {
+    const on = BI_PICK.has(m.k);
+    const dis = !on && BI_PICK.size >= 5;
+    return `<button type="button" data-bi-pick="${e(m.k)}" class="${on ? 'on' : ''}${dis ? ' dis' : ''}" ${dis ? 'disabled' : ''} title="${e(m.k)}">${e(m.k)}</button>`;
+  }).join('') + (M.length > 40 ? `<span class="mute" style="align-self:center;font-size:12px">… และอีก ${M.length - 40} ตัว</span>` : '');
+  const series = [...BI_PICK].map((k, i) => {
+    const m = byK[k]; if (!m) return null;
+    const h = by[k] || [];
+    const pts = h.map(r => ({ x: r.d, y: r[cur[2]] }));
+    const colors = ['var(--acc)', 'var(--acc2)', 'var(--warn)', 'var(--bad)', 'var(--ok)'];
+    return { name: m.k + ' ' + (m.n || ''), color: colors[i % colors.length], points: pts };
+  }).filter(Boolean);
+  const firstM = [...BI_PICK][0] ? byK[[...BI_PICK][0]] : null;
+  let warn, alarm;
+  if (cur[3] && firstM) {
+    const th = TH(firstM)[cur[3]];
+    warn = th[0]; alarm = th[1];
+  }
+  const picker = `
+    <div class="bi-pick" id="biPick">${pickButtons}</div>
+    <div class="row" style="margin:0 0 12px">
+      <label>เพิ่ม/ลบ KKS (พิมพ์แล้ว Enter)
+        <input id="biAddK" list="biMlist" placeholder="KKS" autocomplete="off">
+      </label>
+      <datalist id="biMlist">${M.map(m => `<option value="${e(m.k)}">${e(m.n)}</option>`).join('')}</datalist>
+      <label>ตัวชี้วัด
+        <select id="biMetric">${mets.map(([k,l]) => `<option value="${k}" ${k === BI_METRIC ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      </label>
+      <button class="btn" type="button" id="biClear">ล้างที่เลือก</button>
+    </div>`;
+  const chart = biLineChart(series, { warn, alarm });
+  const rows = [...BI_PICK].map(k => {
+    const m = byK[k]; if (!m) return '';
+    const r = last[k] || {};
+    const th = TH(m);
+    const z = cur[3] ? th[cur[3]] : null;
+    return `<tr data-go="${e(k)}">
+      <td>${e(m.k)}</td><td>${e(m.n || '')}</td>
+      <td>${r.d ? fd(r.d) : '-'}</td>
+      <td class="bi-num"><b>${biNum(r[cur[2]])}</b></td>
+      <td class="bi-num">${z ? biNum(z[0]) + ' / ' + biNum(z[1]) : '-'}</td>
+      <td>${r.d ? chip(r.lvl) : ''}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="mute">เลือกมอเตอร์เพื่อดูแนวโน้ม</td></tr>';
+  return `
+    ${picker}
+    <div class="bi-card"><h3>แนวโน้ม ${cur[1]}</h3>${chart}</div>
+    <div class="bi-card"><h3>ค่าล่าสุดของตัวที่เลือก</h3>
+      <div class="w"><table class="bi-tbl"><thead><tr><th>KKS</th><th>ชื่อ</th><th>ตรวจล่าสุด</th><th class="bi-num">ค่าล่าสุด</th><th class="bi-num">เกณฑ์ เฝ้า/เกิน</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    </div>`;
+}
+
+function biTabCompare(){
+  const d = biData();
+  let list = [...BI_PICK].map(k => byK[k]).filter(Boolean);
+  if (!list.length) list = d.topRisk.map(x => x.m).slice(0, 8);
+  const rows = list.map(m => {
+    const h = by[m.k] || [];
+    const r = last[m.k] || {};
+    const cntBad = h.filter(x => x.lvl >= 1).length;
+    return `<tr data-go="${e(m.k)}">
+      <td>${e(m.k)}</td><td>${e(m.n || '')}</td>
+      <td>${r.d ? fd(r.d) : '-'}</td>
+      <td class="bi-num">${biNum(r.vm)}</td>
+      <td class="bi-num">${biNum(r.bm)}</td>
+      <td class="bi-num">${biNum(r.wm)}</td>
+      <td class="bi-num">${biNum(r.irm)}</td>
+      <td class="bi-num">${r.load != null ? biPctStr(r.load) : '-'}</td>
+      <td class="bi-num">${cntBad}</td>
+      <td>${r.d ? chip(r.lvl) : ''}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="10" class="mute">ไม่มีข้อมูล</td></tr>';
+  const top = list.slice(0, 8);
+  const bar = (fn, col) => {
+    const data = top.map(m => {
+      const r = last[m.k] || {};
+      const v = fn(r, m);
+      return { l: m.k, v: v || 0, c: col };
+    }).filter(x => x.v > 0);
+    return data.length ? biBarH(data) : '<div class="bi-empty">ไม่มีข้อมูล</div>';
+  };
+  return `
+    <div class="bi-card">
+      <h3>เปรียบเทียบมอเตอร์ (เลือกได้ในแท็บ "แนวโน้ม" หรือดู Top 8 เสี่ยง)</h3>
+      <div class="w"><table class="bi-tbl"><thead>
+        <tr><th>KKS</th><th>ชื่อ</th><th>ตรวจล่าสุด</th><th class="bi-num">Vib</th><th class="bi-num">Bearing</th><th class="bi-num">Winding</th><th class="bi-num">IR</th><th class="bi-num">Load</th><th class="bi-num">ครั้งเกิน</th><th></th></tr>
+      </thead><tbody>${rows}</tbody></table></div>
+    </div>
+    <div class="bi-grid two">
+      <div class="bi-card"><h3>Vibration ล่าสุด</h3>${bar(r => r.vm, 'var(--acc)')}</div>
+      <div class="bi-card"><h3>Bearing temp ล่าสุด</h3>${bar(r => r.bm, 'var(--warn)')}</div>
+      <div class="bi-card"><h3>Winding temp ล่าสุด</h3>${bar(r => r.wm, 'var(--bad)')}</div>
+      <div class="bi-card"><h3>Load % ล่าสุด</h3>${bar(r => r.load, 'var(--acc2)')}</div>
+    </div>`;
+}
+
+function biTabMaint(){
+  const d = biData();
+  const monthData = d.maintByMonth.map((v, i) => ({
+    l: MN[i], v,
+    c: v > 0 ? 'var(--acc2)' : 'var(--line)'
+  }));
+  const typeRows = Object.entries(d.maintByType)
+    .sort((a,b) => b[1] - a[1])
+    .map(([t, c]) => ({ l: t, v: c }))
+    .slice(0, 8);
+  const topMaint = d.topMaint.map(x => `<tr data-go="${e(x.m.k)}">
+    <td>${e(x.m.k)}</td><td>${e(x.m.n || '')}</td>
+    <td class="bi-num">${x.c}</td>
+    <td>${last[x.m.k] ? fd(last[x.m.k].d) : '-'}</td>
+  </tr>`).join('') || '<tr><td colspan="4" class="mute">ยังไม่มีประวัติซ่อม</td></tr>';
+  const woCount = WOS.length;
+  const woOpen = WOS.filter(w => w.st !== 'closed').length;
+  return `
+    <div class="bi-kpi">
+      <div><b>${MS.length}</b><span>รายการซ่อมทั้งหมด</span></div>
+      <div class="acc2"><b>${woCount}</b><span>ใบงานทั้งหมด</span></div>
+      <div class="warn"><b>${woOpen}</b><span>ใบงานที่เปิดอยู่</span></div>
+      <div class="bad"><b>${biNum(d.downH)}</b><span>ชั่วโมงหยุดเครื่องรวม</span></div>
+    </div>
+    <div class="bi-grid two">
+      <div class="bi-card"><h3>จำนวนงานซ่อมรายเดือน (ปี ${+d.yr + 543})</h3>${biBarChart(monthData, { w: 340, h: 150 })}</div>
+      <div class="bi-card"><h3>สัดส่วนประเภทงาน</h3>${typeRows.length ? biBarH(typeRows) : '<div class="bi-empty">ไม่มีข้อมูล</div>'}</div>
+    </div>
+    <div class="bi-card"><h3>Top 10 มอเตอร์ที่ซ่อมบ่อย</h3>
+      <div class="w bi-scroll"><table class="bi-tbl"><thead><tr><th>KKS</th><th>ชื่อ</th><th class="bi-num">จำนวนครั้ง</th><th>ตรวจล่าสุด</th></tr></thead><tbody>${topMaint}</tbody></table></div>
+    </div>`;
+}
+
+function biTabQuality(){
+  const d = biData();
+  const locRows = d.locArr.map(x => {
+    const pct = biPct(x.full, x.total);
+    return `<tr>
+      <td>${e(x.loc)}</td>
+      <td class="bi-num">${x.total}</td>
+      <td class="bi-num">${x.full}</td>
+      <td class="bi-num">${x.never}</td>
+      <td><div class="bar" style="min-width:80px"><i style="width:${pct}%"></i></div></td>
+      <td class="bi-num">${pct}%</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" class="mute">ไม่มีข้อมูล</td></tr>';
+  const incRows = d.incomplete.slice(0, 30).map(m => `<tr data-go="${e(m.k)}">
+    <td>${e(m.k)}</td><td>${e(m.n || '')}</td>
+    <td class="bi-num">${comp(m)}%</td>
+    <td><button class="btn" data-go="edit" data-e="${e(m.k)}" type="button">แก้ไข</button></td>
+  </tr>`).join('') || '<tr><td colspan="4" class="mute">ข้อมูลครบทุกตัว 🎉</td></tr>';
+  const neverRows = d.neverChecked.slice(0, 30).map(m => `<tr data-go="${e(m.k)}">
+    <td>${e(m.k)}</td><td>${e(m.n || '')}</td>
+    <td>${e(m.loc || '-')}</td>
+    <td class="bi-num">${comp(m)}%</td>
+  </tr>`).join('') || '<tr><td colspan="4" class="mute">ตรวจครบทุกตัว 🎉</td></tr>';
+  const totalFull = ALL.filter(m => comp(m) === 100).length;
+  return `
+    <div class="bi-kpi">
+      <div class="ok"><b>${totalFull}</b><span>nameplate ครบ 100%</span></div>
+      <div class="warn"><b>${d.incomplete.length}</b><span>ข้อมูลไม่ครบ</span></div>
+      <div class="bad"><b>${d.neverChecked.length}</b><span>ในแผน PM ยังไม่เคยตรวจ</span></div>
+      <div><b>${ALL.length ? Math.round(totalFull / ALL.length * 100) : 0}%</b><span>ความครบถ้วนรวม</span></div>
+    </div>
+    <div class="bi-card"><h3>ความครบถ้วนของ nameplate ตามตำแหน่ง</h3>
+      <div class="w"><table class="bi-tbl"><thead><tr><th>ตำแหน่ง</th><th class="bi-num">ทั้งหมด</th><th class="bi-num">ครบ 100%</th><th class="bi-num">ไม่เคยตรวจ</th><th>สัดส่วนครบ</th><th class="bi-num">%</th></tr></thead><tbody>${locRows}</tbody></table></div>
+    </div>
+    <div class="bi-grid two">
+      <div class="bi-card"><h3>มอเตอร์ที่ข้อมูลไม่ครบ (${d.incomplete.length})</h3>
+        <div class="w bi-scroll"><table class="bi-tbl"><thead><tr><th>KKS</th><th>ชื่อ</th><th class="bi-num">ครบ</th><th></th></tr></thead><tbody>${incRows}</tbody></table></div>
+      </div>
+      <div class="bi-card"><h3>มอเตอร์ในแผน PM ที่ยังไม่เคยตรวจ (${d.neverChecked.length})</h3>
+        <div class="w bi-scroll"><table class="bi-tbl"><thead><tr><th>KKS</th><th>ชื่อ</th><th>ตำแหน่ง</th><th class="bi-num">ครบ</th></tr></thead><tbody>${neverRows}</tbody></table></div>
+      </div>
+    </div>`;
+}
+
+function bi(){
+  const tabHtml = BI_TABS.map(([k, l]) =>
+    `<button type="button" data-bi-tab="${k}" class="${BI_TAB === k ? 'on' : ''}">${l}</button>`
+  ).join('');
+  const body =
+    BI_TAB === 'overview' ? biTabOverview() :
+    BI_TAB === 'trends'   ? biTabTrends()   :
+    BI_TAB === 'compare'  ? biTabCompare()  :
+    BI_TAB === 'maint'    ? biTabMaint()    :
+                            biTabQuality();
+  return `
+    <h2 style="margin-top:0">BI Dashboard</h2>
+    <div class="bi-tabs">${tabHtml}</div>
+    ${body}
+  `;
+}
+
+document.addEventListener('click', ev => {
+  const tb = ev.target.closest('[data-bi-tab]');
+  if (tb) { BI_TAB = tb.dataset.biTab; draw(); return; }
+  const pk = ev.target.closest('[data-bi-pick]');
+  if (pk) {
+    const k = pk.dataset.biPick;
+    if (BI_PICK.has(k)) BI_PICK.delete(k);
+    else if (BI_PICK.size < 5) BI_PICK.add(k);
+    draw();
+    return;
+  }
+  if (ev.target.closest('#biClear')) { BI_PICK.clear(); draw(); return; }
+});
+document.addEventListener('change', ev => {
+  if (ev.target.id === 'biMetric') { BI_METRIC = ev.target.value; draw(); }
+});
+document.addEventListener('keydown', ev => {
+  if (ev.target.id === 'biAddK' && ev.key === 'Enter') {
+    const k = ev.target.value.trim();
+    if (byK[k] && M.some(m => m.k === k)) {
+      if (BI_PICK.size >= 5) BI_PICK.delete([...BI_PICK][0]);
+      BI_PICK.add(k);
+      draw();
+    }
+  }
+});
+
+// ===== เอกสารแนบแบบอัปโหลด (ดู/ดาวน์โหลดผ่าน API) =====
+const DRAW_OK = ['pdf','png','jpg','jpeg','gif','webp','dwg','dxf','doc','docx','xls','xlsx'], DRAW_MAX = 10 * 1024 * 1024;
+const DRAW_VIEWABLE = ['pdf','png','jpg','jpeg','gif','webp'];
+const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+function fileItem(f, o = {}) {
+  const nm = e(f.name), tp = e(f.type || 'doc');
+  const btns = f.u
+    ? `<button class="btn" type="button" data-dview="${e(f.id)}" data-dn="${nm}">👁 ดู</button><button class="btn" type="button" data-ddl="${e(f.id)}" data-dn="${nm}">⬇ โหลด</button>`
+    : `<a class="btn" href="${viewUrl(f.id)}" target="_blank" rel="noopener">👁 ดู</a><a class="btn" href="${dlUrl(f.id)}" target="_blank" rel="noopener" download>⬇ โหลด</a>`;
+  return `<div class="mf-item"><span class="mf-ico">${fileIcon(f.type)}</span><div class="mf-meta"><div class="mf-name">${nm}</div><div class="mf-type">${tp}${f.size ? ' · ' + fmtSize(f.size) : ''}${o.pending ? ' · <b style="color:var(--warn)">ยังไม่ได้บันทึก (กด "บันทึกการแก้ไข")</b>' : ''}</div></div>${btns}${o.del != null ? `<button class="btn" type="button" data-mf-del="${o.del}">ลบ</button>` : ''}</div>`;
+}
+function mfListHtml(files) {
+  const saved = new Set(parseFiles((byK[E] || {}).files).map(f => f.id));
+  return files.map((f, i) => fileItem(f, { del: i, pending: !saved.has(f.id) })).join('') || '<p class="mute">ยังไม่มีไฟล์</p>';
+}
+async function uploadDrawingFlow() {
+  const inp = $('#mfFile'), f = inp && inp.files[0], tp = $('#mfType').value, m = byK[E];
+  if (!f) { await dlg('ยังไม่ได้เลือกไฟล์', 'กดเลือกไฟล์ก่อน แล้วกด "อัปโหลด"', { cancel: 0 }); return; }
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  if (!DRAW_OK.includes(ext)) { await dlg('ชนิดไฟล์ไม่รองรับ', 'รองรับ: ' + DRAW_OK.join(', '), { cancel: 0 }); return; }
+  if (f.size > DRAW_MAX) { await dlg('ไฟล์ใหญ่เกินไป', `${e(f.name)} ขนาด ${fmtSize(f.size)} (สูงสุด 10 MB)`, { cancel: 0 }); return; }
+  if (!navigator.onLine) { await dlg('ออฟไลน์', 'การอัปโหลดเอกสารต้องมีสัญญาณอินเทอร์เน็ต', { cancel: 0 }); return; }
+  if (!await dlg('ยืนยันการอัปโหลด', `${e(m.n)}<br>${e(f.name)} · ${fmtSize(f.size)}`)) return;
+  const btn = $('#mfUp'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังอัปโหลด…'; }
+  try {
+    const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('อ่านไฟล์ไม่ได้')); r.readAsDataURL(f); });
+    const res = await gs('uploadDrawing', { k: E, name: f.name, type: tp, data });
+    if (!MF_FILES) MF_FILES = parseFiles(m.files).slice();
+    MF_FILES.push({ id: res.id, name: res.name, type: res.type, size: res.size, u: 1 });
+    const l = $('#mfList'); if (l) l.innerHTML = mfListHtml(MF_FILES);
+    inp.value = '';
+    await dlg('อัปโหลดแล้ว', `${e(res.name)}<br>กด "บันทึกการแก้ไข" ด้านล่างเพื่อผูกไฟล์นี้กับมอเตอร์`, { cancel: 0 });
+  } catch (x) { await dlg('อัปโหลดไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+  finally { const b2 = $('#mfUp'); if (b2) { b2.disabled = false; b2.textContent = 'อัปโหลด'; } }
+}
+async function openDrawing(id, name, view, w) {
+  try {
+    const r = await gs('getDrawing', id);
+    const bin = atob(r.data), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: r.mime || 'application/octet-stream' }));
+    if (view) {
+      if (w && !w.closed) w.location.href = url;
+      else await dlg('เปิดไฟล์', `เบราว์เซอร์บล็อกหน้าต่างใหม่<br><a href="${url}" target="_blank" rel="noopener">เปิด ${e(name)}</a>`, { cancel: 0 });
+    } else {
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch (x) { if (w && !w.closed) w.close(); await dlg('เปิดไฟล์ไม่สำเร็จ', e(x.message || x), { cancel: 0 }); }
+}
+document.addEventListener('click', ev => {
+  const bv = ev.target.closest('[data-dview],[data-ddl]'); if (!bv || bv.disabled) return;
+  const id = bv.dataset.dview || bv.dataset.ddl, name = bv.dataset.dn || 'file';
+  const view = bv.hasAttribute('data-dview') && DRAW_VIEWABLE.includes((name.split('.').pop() || '').toLowerCase());
+  let w = null;
+  if (view) { w = window.open('', '_blank'); if (w) { try { w.document.write('<p style="font:16px sans-serif">กำลังโหลดไฟล์…</p>'); } catch (x) {} } }
+  const t0 = bv.textContent; bv.disabled = true; bv.textContent = '…';
+  openDrawing(id, name, view, w).finally(() => { bv.disabled = false; bv.textContent = t0; });
+});
+
+// ===== โหมดผู้ชม (ดูอย่างเดียว) =====
+const VM_MSG = 'โหมดผู้ชม (ดูอย่างเดียว)';
+const VM_SEL = '[data-e],[data-plan],[data-mt],[data-wo],[data-wph],[data-sgf],[data-padx],[data-wpx],[data-mf-del],[data-gal],[data-go="edit"],#wsave,#esave,#enext,#save,#fill,#mfUp,button[onclick^="openCam"]';
+function applyViewMode() {
+  if (!isView()) return;
+  document.querySelectorAll('#app [data-go="new"]').forEach(b => b.remove());
+  document.querySelectorAll(VM_SEL).forEach(el => {
+    if (!el.closest('#app')) return;
+    el.disabled = true; el.title = VM_MSG; el.classList.add('vm-off');
+    const lb = el.closest('label'); if (lb) { lb.classList.add('vm-off'); lb.title = VM_MSG; }
+  });
+  const ap = $('#app');
+  if (ap && !ap.querySelector('.vm-banner')) ap.insertAdjacentHTML('afterbegin', `<div class="msg vm-banner noprint">👁 ${VM_MSG} — ปุ่มบันทึก แก้ไข เพิ่ม ลบ และอัปโหลดถูกปิดไว้</div>`);
+}
+// ด่านสำรอง: ถ้ามีปุ่มแก้ไขหลุดมา ให้ปฏิเสธก่อนถึงตัวจัดการอื่น (เซิร์ฟเวอร์บล็อกซ้ำอีกชั้น)
+['click', 'change'].forEach(type => document.addEventListener(type, ev => {
+  if (!isView()) return;
+  const el = ev.target.closest && ev.target.closest(VM_SEL); if (!el || !el.closest('#app')) return;
+  ev.stopPropagation(); ev.preventDefault();
+  if (type === 'click') dlg('โหมดผู้ชม', 'บัญชีนี้ดูข้อมูลได้อย่างเดียว ไม่สามารถบันทึก แก้ไข เพิ่ม ลบ หรืออัปโหลดได้', { cancel: 0 });
+}, true));
+
+init();
+</script>
 </body>
 </html>
