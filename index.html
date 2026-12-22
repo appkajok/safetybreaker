@@ -457,7 +457,7 @@ async function api(action, args = []) {
 
 const T = { vib:[4.5,7.1], bear:[80,90], wind:[120,130], ir:[70,90], load:[100,115] };
 const CK = ['Bolt-Stud','Frame','Conduit','Cooling Fan','Fin','Ground point','Fan Air Flow','Noise','Cleaning','Grease DE','Grease NDE'];
-const GR = [['IR กล้องอินฟราเรด °C',['ซ้าย','บน','ขวา'],'ir'],['Winding °C',['P1','P2','P3'],'w'],['Vibration mm/s',['1','2','3','4','5','6'],'v'],['Bearing °C',['DE','NDE'],'b'],['กระแส A',['เฟส 1','เฟส 2','เฟส 3'],'i']];
+const GR = [['IR กล้องอินฟราเรด °C',['ซ้าย','บน','ขวา'],'ir'],['Winding °C',['P1','P2','P3'],'w'],['Vibration mm/s', ['DE V','DE H','DE A','NDE V','NDE H','NDE A'], 'v'],['Bearing °C',['DE','NDE'],'b'],['กระแส A',['เฟส 1','เฟส 2','เฟส 3'],'i']];
 const $ = s => document.querySelector(s), app = $('#app');
 const e = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const n = v => v === '' || v == null || isNaN(+v) ? null : +v;
